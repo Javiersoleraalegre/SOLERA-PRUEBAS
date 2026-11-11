@@ -61,6 +61,27 @@
 <button type="button" id="invoice-refresh" class="secondary">Actualizar facturas</button>
 </div>
 
+
+<div class="panel-inner" id="credit-module">
+<h3>Abonos · Facturas rectificativas de prueba</h3>
+<p class="notice">Los abonos se vinculan a una factura emitida y tienen su propia serie R y numeración. No sirven para emitir documentos oficiales. Antes de usar este apartado hay que ejecutar el archivo SQL incluido en Supabase.</p>
+<form id="credit-form">
+ <div class="fields">
+  <label>Factura original emitida<select id="credit-original" required><option value="">Selecciona una factura</option></select></label>
+  <label>Tipo de abono<select id="credit-kind"><option value="total">Total</option><option value="parcial">Parcial</option></select></label>
+  <label>Fecha del abono<input type="date" id="credit-date" required></label>
+  <label>Base a abonar (€)<input type="number" id="credit-base" min="0.01" step="0.01" required></label>
+  <label>Motivo de rectificación<input type="text" id="credit-reason" maxlength="300" placeholder="Ej. Corrección de comisiones" required></label>
+ </div>
+ <p class="hint" id="credit-help">Selecciona una factura para calcular el saldo disponible.</p>
+ <div class="invoice-summary" id="credit-totals">El importe del abono será negativo.</div>
+ <div class="actions"><button type="submit" id="credit-save">Crear borrador de abono</button><button type="button" class="secondary" id="credit-reset">Limpiar</button></div>
+</form>
+<h3>Abonos registrados</h3>
+<div id="credit-list" class="invoice-list">Selecciona una cuenta.</div>
+<button type="button" id="credit-refresh" class="secondary">Actualizar abonos</button>
+</div>
+
 <div class="panel-inner" id="collections-module"><h3>Cobros y vencimientos</h3><p class="hint">Se calculan con las facturas de prueba cargadas de esta cuenta. La fecha de cobro se registra desde cada factura emitida.</p><div id="collections-summary" class="invoice-summary">Selecciona una cuenta.</div></div>
 <div class="panel-inner" id="expense-module">
  <h3>Gastos y facturas recibidas · Versión de pruebas</h3>
@@ -93,7 +114,9 @@
  <button type="button" id="expense-refresh" class="secondary">Actualizar gastos</button>
 </div>
 <div class="panel-inner" id="catalog-module"><h3>Proveedores y categorías</h3><p class="hint">Gestiona tus listas para introducir gastos más rápidamente. Si hay gastos asociados, conserva el registro antes de eliminar un elemento.</p><div class="fields"><div><label>Nuevo proveedor<input id="new-provider" maxlength="150" placeholder="Ej. Gasolinera habitual"></label><button type="button" id="add-provider">Añadir proveedor</button><div id="providers-list" class="extra-tools"></div></div><div><label>Nueva categoría<input id="new-category" maxlength="100" placeholder="Ej. Combustible"></label><button type="button" id="add-category">Añadir categoría</button><div id="categories-list" class="extra-tools"></div></div></div></div>
-<div class="panel-inner" id="report-module"><h3>Exportar informes y guardar copia</h3><p class="hint">Descarga CSV para Excel, o una copia JSON de los datos de una cuenta. La copia JSON no contiene las imágenes/PDF adjuntos: sí sus referencias. No permite restaurar automáticamente para evitar sobrescrituras.</p><div class="actions"><button type="button" id="export-invoices">Facturas CSV</button><button type="button" id="export-expenses" class="secondary">Gastos CSV</button><button type="button" id="export-backup" class="secondary">Copia de datos JSON</button></div><p class="hint" id="export-message"></p></div>
+<div class="panel-inner" id="report-module"><h3>Exportar informes y guardar copia</h3><p class="hint">Descarga CSV para Excel, o una copia JSON de los datos de una cuenta. JSON contiene los datos y referencias; el ZIP también descarga los justificantes y logotipos. No existe restauración automática para evitar sobrescrituras.</p><div class="actions"><button type="button" id="export-invoices">Facturas CSV</button><button type="button" id="export-expenses" class="secondary">Gastos CSV</button><button type="button" id="export-credits" class="secondary">Abonos CSV</button><button type="button" id="export-backup" class="secondary">Copia de datos JSON</button><button type="button" class="secondary" id="export-full-backup">Copia ZIP con justificantes</button></div><p class="hint" id="export-message"></p></div>
+<div class="notice" style="margin-top:15px">Las facturas rectificativas siguen pendientes: requieren una actualización segura del esquema y de la numeración en Supabase. No intentes anular facturas emitidas desde esta versión.</div>
+<div class="panel-inner" id="annual-report-module"><h3>Informe fiscal anual · Pruebas</h3><p class="hint">Resumen anual orientativo por cuenta; incluye solo facturas emitidas y gastos fechados durante el año. Exporta una tabla CSV para la gestoría. No equivale a los modelos tributarios.</p><div class="fields"><label>Año<select id="annual-year"></select></label></div><div class="actions"><button type="button" id="annual-calc">Calcular año</button><button type="button" class="secondary" id="annual-csv" disabled>Descargar informe CSV</button></div><div id="annual-result" class="invoice-summary" aria-live="polite">Selecciona una cuenta para calcular.</div></div>
 <div class="panel-inner" id="tax-module">
  <h3>Resumen trimestral · IVA e IRPF (pruebas)</h3>
  <p class="hint">Resumen orientativo por fecha del documento y cuenta fiscal. Solo incluye facturas <b>emitidas</b>; excluye borradores. No sustituye los libros registro ni los modelos tributarios.</p>
@@ -107,7 +130,7 @@
 </div>
 </section>
 <p id="status" class="status" role="status">Primero introduce la URL y la clave pública del proyecto.</p>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);let client=null;const status=(message,kind='')=>{$('status').textContent=message;$('status').className='status '+kind};const buttonBusy=(button,busy)=>button.disabled=busy;
 let activeAccountId=null, accountsCache=[], repsCache=[], invoicesCache=[], fiscalCache=null, expensesCache=[], providersCache=[], categoriesCache=[], previewObjectUrl=null, currentSavedPath=null;const keys={url:'solera_test_supabase_url',key:'solera_test_supabase_publishable'};
@@ -139,7 +162,7 @@ async function refreshAccounts(){
  if(activeAccountId){select.value=activeAccountId;await loadAccountDetails(activeAccountId)}
  status('Consulta realizada correctamente: '+accountsCache.length+' cuenta(s).','good')
 }
-async function selectAccount(id){if(!accountsCache.some(c=>c.id===id))return;activeAccountId=id;taxEmpty();$('active-account').value=id;await loadAccountDetails(id);document.querySelectorAll('.account').forEach((row,i)=>row.classList.toggle('selected',accountsCache[i]?.id===id))}
+async function selectAccount(id){if(typeof resetAnnual==='function')resetAnnual();if(!accountsCache.some(c=>c.id===id))return;activeAccountId=id;taxEmpty();$('active-account').value=id;await loadAccountDetails(id);document.querySelectorAll('.account').forEach((row,i)=>row.classList.toggle('selected',accountsCache[i]?.id===id))}
 $('active-account').onchange=e=>selectAccount(e.target.value);
 async function renameAccount(c){const nombre=prompt('Nuevo nombre de la cuenta:',c.nombre)?.trim();if(!nombre||nombre===c.nombre)return;const {error}=await client.from('cuentas').update({nombre}).eq('id',c.id);if(error)status('No se pudo renombrar la cuenta: '+error.message,'error');else await refreshAccounts()}
 async function deleteAccount(c){if(!confirm('¿Eliminar la cuenta «'+c.nombre+'»? Se eliminarán también sus datos fiscales, representadas y registros asociados. Esta acción no se puede deshacer.'))return;const confirmation=prompt('Para confirmar, escribe ELIMINAR:');if(confirmation!=='ELIMINAR')return;const {error}=await client.from('cuentas').delete().eq('id',c.id);if(error)status('No se pudo eliminar la cuenta: '+error.message,'error');else{if(activeAccountId===c.id)activeAccountId=null;await refreshAccounts()}}
@@ -201,7 +224,7 @@ async function loadInvoices(id){
  const {data,error}=await client.from('facturas').select('id,cuenta_id,representada_id,tipo,estado,serie,numero,fecha,destinatario_nombre,destinatario_nif,destinatario_direccion,concepto,base_centimos,iva_pct,irpf_pct,iva_centimos,irpf_centimos,total_centimos,fecha_vencimiento,fecha_cobro,forma_pago').eq('cuenta_id',id).order('creada_en',{ascending:false});
  if(activeAccountId!==id)return;
  if(error){status('Error consultando facturas: '+error.message,'error');return}
- invoicesCache=data||[];renderInvoices();renderCollections();
+ invoicesCache=data||[];renderInvoices();renderCollections();await loadCredits(id);
 }
 function renderInvoices(){const holder=$('invoice-list');holder.replaceChildren();if(!invoicesCache.length){const p=document.createElement('p');p.className='muted';p.textContent='No hay facturas en esta cuenta.';holder.append(p);return}
  for(const r of invoicesCache){
@@ -217,6 +240,7 @@ function renderInvoices(){const holder=$('invoice-list');holder.replaceChildren(
   }else{
     btn(r.fecha_cobro?'Cobrado '+r.fecha_cobro:'Registrar cobro',()=>setInvoicePayment(r));
   }
+  if(r.estado==='emitida')btn('Crear abono',()=>{document.getElementById('credit-original').value=r.id;creditFormChanged();document.getElementById('credit-module').scrollIntoView({behavior:'smooth'})});
   row.append(head,detail,buttons);holder.append(row)
  }
 }
@@ -252,10 +276,14 @@ async function setInvoicePayment(r){
  const id=activeAccountId;const {error}=await client.from('facturas').update({fecha_cobro:value||null}).eq('id',r.id).eq('cuenta_id',id);if(error)status('No se pudo actualizar el cobro: '+error.message,'error');else{await loadInvoices(id);status('Fecha de cobro actualizada.','good')}
 }
 async function printInvoiceDraft(r){
+ // Abrir ventana dentro del clic del usuario evita bloqueo de Safari en iPhone.
+ const w=window.open('','_blank');
+ if(!w){status('Safari ha bloqueado la vista previa. Permite ventanas emergentes para este sitio.','error');return}
+ w.document.open();w.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando factura…</title><body style="font:16px Arial;padding:25px">Preparando la factura…</body></html>');w.document.close();
  // Emisor de la cuenta de la factura, no de una cuenta previamente seleccionada.
  const {data:fiscal,error:fiscalError}=await client.from('datos_fiscales').select('*').eq('cuenta_id',r.cuenta_id).maybeSingle();
- if(fiscalError){status('No se pudieron consultar los datos del emisor: '+fiscalError.message,'error');return}
- if(!fiscal?.nombre_fiscal||!fiscal?.nif){status('Faltan nombre fiscal o NIF del emisor. Completa los datos fiscales de esta cuenta.','error');return}
+ if(fiscalError){w.close();status('No se pudieron consultar los datos del emisor: '+fiscalError.message,'error');return}
+ if(!fiscal?.nombre_fiscal||!fiscal?.nif){w.close();status('Faltan nombre fiscal o NIF del emisor. Completa los datos fiscales de esta cuenta.','error');return}
  if(activeAccountId===r.cuenta_id)fiscalCache=fiscal;
  const clean=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>euroFormat(Number(n)/100);
@@ -303,9 +331,10 @@ async function printInvoiceDraft(r){
  <table class="table"><thead><tr><th>CONCEPTO</th><th style="width:28%">IMPORTE</th></tr></thead><tbody><tr><td>${clean(r.concepto)}</td><td>${money(r.base_centimos)}</td></tr></tbody></table>
  <div class="totals"><div class="calc"><span>Base imponible</span><b>${money(r.base_centimos)}</b></div><div class="calc"><span>IVA (${clean(r.iva_pct)} %)</span><b>${money(r.iva_centimos)}</b></div><div class="calc"><span>Retención IRPF (${clean(r.irpf_pct)} %)</span><b>−${money(r.irpf_centimos)}</b></div><div class="grand"><span>TOTAL A COBRAR</span><span class="amount">${money(r.total_centimos)}</span></div></div>
  <div class="footer">${payment?`<p>${clean(payment)}</p>`:''}<div class="notice">DOCUMENTO DE PRUEBA. No acredita cumplimiento de los requisitos legales de facturación ni de VeriFactu. Los datos fiscales mostrados pueden haber cambiado desde la emisión.</div></div></div></body></html>`;
- const w=window.open('','_blank');if(!w){status('Permite las ventanas emergentes para abrir el PDF.','error');return}
  w.document.open();w.document.write(html);w.document.close();
 }
+
+
 
 $('invoice-refresh').onclick=()=>{if(activeAccountId)loadInvoices(activeAccountId)};
 $('inv-rep').required=true;
@@ -335,6 +364,73 @@ $('expense-refresh').onclick=()=>{if(activeAccountId)loadExpenseData(activeAccou
 resetExpenseForm();
 
 
+
+// ABONOS: interfaz separada y función RPC atómica en Supabase (ver migración SQL adjunta).
+let creditsCache=[];
+const creditForm=$('credit-form');
+function creditNumber(c){return c.estado==='emitido'?'R'+String(c.numero).padStart(3,'0')+'/'+String(c.fecha).slice(0,4):'BORRADOR'}
+function creditCents(base,rate){return Math.round(base*Number(rate)/100)}
+function creditBalance(invoice){const used=creditsCache.filter(c=>c.estado==='emitido'&&c.factura_id===invoice.id).reduce((a,c)=>a+Number(c.base_centimos),0);return Math.max(0,Number(invoice.base_centimos)-used)}
+function resetCredit(){creditForm.reset();$('credit-date').value=new Date().toLocaleDateString('en-CA');$('credit-help').textContent='Selecciona una factura emitida.';$('credit-totals').textContent='El importe del abono será negativo.';creditFormChanged()}
+function fillCreditInvoices(){const sel=$('credit-original'),previous=sel.value;sel.replaceChildren(new Option('Selecciona una factura emitida',''));for(const invoice of invoicesCache.filter(x=>x.estado==='emitida'))sel.add(new Option(invoiceNo(invoice)+' · '+invoice.destinatario_nombre,invoice.id));if([...sel.options].some(o=>o.value===previous))sel.value=previous}
+function creditFormChanged(){const original=invoicesCache.find(i=>i.id===$('credit-original').value&&i.estado==='emitida');const total=$('credit-kind').value==='total';$('credit-base').readOnly=total;
+ if(!original){$('credit-help').textContent='Selecciona una factura emitida.';$('credit-totals').textContent='El importe del abono será negativo.';return}
+ const remaining=creditBalance(original);if(total)$('credit-base').value=(remaining/100).toFixed(2);
+ $('credit-base').max=(remaining/100).toFixed(2);
+ $('credit-help').textContent='Factura '+invoiceNo(original)+' · Base original '+euroFormat(original.base_centimos/100)+' · Pendiente de abonar '+euroFormat(remaining/100);
+ const raw=Number($('credit-base').value),baseC=Math.round(raw*100);
+ if(!Number.isFinite(raw)||raw<=0||baseC>remaining){$('credit-totals').textContent='Indica una base positiva que no supere la cantidad pendiente de abonar.';return}
+ const iva=creditCents(baseC,original.iva_pct),irpf=creditCents(baseC,original.irpf_pct);
+ $('credit-totals').textContent='Base −'+euroFormat(baseC/100)+' · IVA −'+euroFormat(iva/100)+' · IRPF +'+euroFormat(irpf/100)+' · TOTAL ABONO −'+euroFormat((baseC+iva-irpf)/100);
+}
+$('credit-original').onchange=creditFormChanged;$('credit-kind').onchange=creditFormChanged;$('credit-base').oninput=creditFormChanged;
+$('credit-reset').onclick=resetCredit;
+async function loadCredits(account){
+ const {data,error}=await client.from('abonos').select('*').eq('cuenta_id',account).order('creado_en',{ascending:false});
+ if(activeAccountId!==account)return;
+ if(error){creditsCache=[];fillCreditInvoices();$('credit-list').textContent='Abonos no disponibles. Primero ejecuta la migración SQL adjunta en Supabase: '+error.message;return}
+ creditsCache=data||[];fillCreditInvoices();renderCredits();
+}
+function renderCredits(){const holder=$('credit-list');holder.replaceChildren();if(!creditsCache.length){holder.textContent='Todavía no hay abonos en esta cuenta.';return}
+ for(const c of creditsCache){const inv=invoicesCache.find(i=>i.id===c.factura_id);const card=document.createElement('div');card.className='invoice-item';
+ const title=document.createElement('strong');title.textContent=creditNumber(c)+' · '+(inv?.destinatario_nombre||'Factura original');
+ const info=document.createElement('p');info.className='invoice-detail';info.textContent=c.fecha+' · '+c.motivo+' · Original '+(inv?invoiceNo(inv):'desconocida')+' · Total −'+euroFormat(c.total_centimos/100);
+ const buttons=document.createElement('div');buttons.className='invoice-buttons';
+ const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='Vista previa / PDF';preview.onclick=()=>printCredit(c);buttons.append(preview);
+ if(c.estado==='borrador'){const issue=document.createElement('button');issue.type='button';issue.textContent='Emitir abono de prueba';issue.onclick=()=>issueCredit(c);buttons.append(issue);
+ const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Eliminar borrador';del.onclick=()=>removeCredit(c);buttons.append(del)}
+ card.append(title,info,buttons);holder.append(card);
+ }
+}
+creditForm.addEventListener('submit',async e=>{e.preventDefault();const account=activeAccountId;const invoice=invoicesCache.find(i=>i.id===$('credit-original').value&&i.estado==='emitida');if(!account||!invoice){status('Selecciona una factura emitida de la cuenta.','error');return}
+ const base=Number($('credit-base').value),baseC=Math.round(base*100),remaining=creditBalance(invoice),kind=$('credit-kind').value,reason=$('credit-reason').value.trim(),date=$('credit-date').value;
+ if(!Number.isFinite(base)||baseC<=0||baseC>remaining||(kind==='total'&&baseC!==remaining)||!date||!reason){status('Revisa la base pendiente, la fecha y el motivo del abono.','error');return}
+ const button=$('credit-save');buttonBusy(button,true);
+ try{const {error}=await client.from('abonos').insert({cuenta_id:account,factura_id:invoice.id,tipo:kind,fecha:date,motivo:reason,base_centimos:baseC,iva_pct:invoice.iva_pct,irpf_pct:invoice.irpf_pct});if(error)throw error;
+ await loadCredits(account);resetCredit();status('Borrador de abono guardado. Todavía no tiene numeración.','good')}
+ catch(err){status('No se pudo guardar el abono: '+err.message,'error')}
+ finally{buttonBusy(button,false)}
+});
+async function issueCredit(c){if(!confirm('¿Emitir ABONO DE PRUEBA? Se asignará número R correlativo y quedará bloqueado.'))return;
+ const account=activeAccountId;try{const {data,error}=await client.rpc('emitir_abono',{p_abono_id:c.id});if(error)throw error;await loadCredits(account);status('Abono de prueba emitido: '+creditNumber(data),'good')}
+ catch(err){status('Error al emitir abono: '+err.message,'error')}
+}
+async function removeCredit(c){if(c.estado!=='borrador'||!confirm('¿Eliminar este borrador de abono?'))return;const {error}=await client.from('abonos').delete().eq('id',c.id).eq('cuenta_id',activeAccountId);if(error)status(error.message,'error');else{await loadCredits(activeAccountId);status('Borrador eliminado','good')}}
+async function printCredit(c){const w=window.open('','_blank');if(!w){status('Permite ventanas emergentes para mostrar el abono.','error');return}
+ w.document.write('<html lang="es"><meta charset="utf-8"><body style="font:16px Arial;padding:30px">Preparando abono…</body></html>');w.document.close();
+ try{const invoice=invoicesCache.find(i=>i.id===c.factura_id);if(!invoice)throw Error('No se encontró la factura original.');
+ const {data:issuer,error}=await client.from('datos_fiscales').select('*').eq('cuenta_id',c.cuenta_id).maybeSingle();if(error)throw error;
+ const escape=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ let logo='';try{const saved=await getSavedLogo(c.cuenta_id);if(saved){const {data,error}=await client.storage.from('justificantes').download(saved.path);if(error)throw error;logo=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(data)})}}catch(err){}
+ const b=Number(c.base_centimos),vat=creditCents(b,c.iva_pct),irpf=creditCents(b,c.irpf_pct);
+ const cell=(text,val)=>`<tr><td>${escape(text)}</td><td style="text-align:right">${escape(val)}</td></tr>`;
+ const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(creditNumber(c))} · Abono</title><style>@page{size:A4 portrait;margin:16mm}body{font:13px Arial;color:#1a1a1a;margin:28px auto;max-width:760px;padding:15px}header{display:flex;justify-content:space-between;gap:30px;align-items:center;border-bottom:1px solid #888;padding-bottom:20px}header img{max-width:220px;max-height:110px;object-fit:contain}h1{font-size:26px;margin:0;text-align:right}.muted{color:#555}.areas{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0}.area{border:1px solid #ccc;padding:13px}.area h2{font-size:13px;background:#e8e8e8;margin:-13px -13px 12px;padding:9px}table{width:100%;border-collapse:collapse;margin-top:25px}td{padding:10px;border-bottom:1px solid #ddd}.total{background:#e3e3e3;padding:16px;margin-top:16px;text-align:right;font-size:21px;font-weight:700}.notice{margin-top:25px;color:#777;font-size:11px}@media print{.print{display:none}body{margin:0}}</style></head><body><button class="print" onclick="window.print()">Imprimir / Guardar PDF</button><header><div>${logo?`<img src="${logo}" alt="Logotipo">`:`<strong>${escape(issuer?.nombre_fiscal)}</strong>`}</div><div><h1>ABONO</h1><div class="muted">FACTURA RECTIFICATIVA · PRUEBA</div><p><b>${escape(creditNumber(c))}</b> · ${escape(c.fecha)}</p></div></header><div class="areas"><div class="area"><h2>EMISOR</h2><strong>${escape(issuer?.nombre_fiscal)}</strong><p>${escape(issuer?.nif)}</p><p>${escape(issuer?.direccion)}</p><p>${escape([issuer?.codigo_postal,issuer?.localidad,issuer?.provincia].filter(Boolean).join(' '))}</p></div><div class="area"><h2>DESTINATARIO</h2><strong>${escape(invoice.destinatario_nombre)}</strong><p>${escape(invoice.destinatario_nif)}</p><p>${escape(invoice.destinatario_direccion)}</p></div></div><p><b>Factura original:</b> ${escape(invoiceNo(invoice))} de ${escape(invoice.fecha)}</p><p><b>Rectificación:</b> ${escape(c.tipo==='total'?'Total':'Parcial')} · ${escape(c.motivo)}</p><table>${cell('Base rectificada','−'+euroFormat(b/100))}${cell('IVA ('+c.iva_pct+' %)','−'+euroFormat(vat/100))}${cell('IRPF ('+c.irpf_pct+' %)','+'+euroFormat(irpf/100))}</table><div class="total">TOTAL ABONO: −${escape(euroFormat((b+vat-irpf)/100))}</div><p class="notice">Documento de prueba sin validez para facturación oficial. Datos del emisor consultados en el momento de abrir el PDF.</p></body></html>`;
+ w.document.open();w.document.write(html);w.document.close();}
+ catch(err){w.document.body.textContent='Error al generar PDF: '+err.message;status('Error en el PDF del abono: '+err.message,'error')}
+}
+$('credit-refresh').onclick=()=>{if(activeAccountId)loadCredits(activeAccountId)};
+resetCredit();
+
 // Resumen fiscal orientativo. Consultas paginadas filtradas por cuenta y trimestre.
 const taxYear=$('tax-year'),taxQuarter=$('tax-quarter'),taxResult=$('tax-result');
 const localNow=new Date(),currentYear=localNow.getFullYear();
@@ -345,7 +441,7 @@ function fiscalCents(base,p){return Math.round(Number(base||0)*Number(p||0)/100)
 async function taxFetchAll(table,columns,id,from,to,issued){
  const rows=[];for(let start=0;start<100000;start+=500){
   let q=client.from(table).select(columns).eq('cuenta_id',id).gte('fecha',from).lt('fecha',to).order('id',{ascending:true}).range(start,start+499);
-  if(issued)q=q.eq('estado','emitida');
+  if(issued)q=q.eq('estado',table==='abonos'?'emitido':'emitida');
   const {data,error}=await q;if(error)throw error;
   rows.push(...(data||[]));if(!data||data.length<500)return rows;
  }
@@ -358,15 +454,17 @@ async function calculateTaxSummary(){
  const next=quarter===4?`${year+1}-01-01`:`${year}-${String(month+3).padStart(2,'0')}-01`;
  buttonBusy(button,true);taxResult.textContent='Calculando importes de esta cuenta…';
  try{
-  const [issued,expenses]=await Promise.all([
+  const [issued,expenses,credits]=await Promise.all([
    taxFetchAll('facturas','id,fecha,estado,base_centimos,iva_centimos,irpf_centimos,iva_pct,irpf_pct',account,from,next,true),
-   taxFetchAll('gastos','id,fecha,base_centimos,iva_pct,iva_deducible_pct,irpf_deducible_pct',account,from,next,false)
+   taxFetchAll('gastos','id,fecha,base_centimos,iva_pct,iva_deducible_pct,irpf_deducible_pct',account,from,next,false),
+   taxFetchAll('abonos','id,fecha,estado,base_centimos,iva_pct,irpf_pct',account,from,next,true)
   ]);
   if(activeAccountId!==account)return;
   const sum=(arr,fn)=>arr.reduce((n,r)=>n+fn(r),0);
   const issuedBase=sum(issued,r=>Number(r.base_centimos||0));
   const issuedVat=sum(issued,r=>Number(r.iva_centimos??fiscalCents(r.base_centimos,r.iva_pct)));
   const issuedIrpf=sum(issued,r=>Number(r.irpf_centimos??fiscalCents(r.base_centimos,r.irpf_pct)));
+  const creditBase=sum(credits,r=>Number(r.base_centimos));const creditVat=sum(credits,r=>fiscalCents(r.base_centimos,r.iva_pct));const creditIrpf=sum(credits,r=>fiscalCents(r.base_centimos,r.irpf_pct));
   const expenseBase=sum(expenses,r=>Number(r.base_centimos||0));
   const expenseVat=sum(expenses,r=>fiscalCents(r.base_centimos,r.iva_pct));
   const deductibleVat=sum(expenses,r=>fiscalCents(fiscalCents(r.base_centimos,r.iva_pct),r.iva_deducible_pct));
@@ -378,12 +476,14 @@ async function calculateTaxSummary(){
    ['Base de facturas emitidas',euroFormat(issuedBase/100)],
    ['IVA repercutido',euroFormat(issuedVat/100)],
    ['IRPF retenido en facturas',euroFormat(issuedIrpf/100)],
+   ['Abonos emitidos',String(credits.length)],['Base de abonos (resta)',euroFormat(-creditBase/100)],['IVA de abonos (resta)',euroFormat(-creditVat/100)],['IRPF rectificado (resta)',euroFormat(-creditIrpf/100)],
+   ['IVA repercutido neto',euroFormat((issuedVat-creditVat)/100)],['Retenciones netas',euroFormat((issuedIrpf-creditIrpf)/100)],
    ['Gastos registrados',String(expenses.length)],
    ['Base de gastos registrados',euroFormat(expenseBase/100)],
    ['IVA soportado total',euroFormat(expenseVat/100)],
    ['IVA deducible indicado',euroFormat(deductibleVat/100)],
    ['Base de gastos deducible indicada (IRPF)',euroFormat(deductibleIrpfBase/100)],
-   ['Diferencia orientativa de IVA',euroFormat((issuedVat-deductibleVat)/100)]
+   ['Diferencia orientativa de IVA',euroFormat((issuedVat-creditVat-deductibleVat)/100)]
   ];
   const table=document.createElement('table');table.style.width='100%';table.style.marginTop='12px';table.style.borderCollapse='collapse';
   for(const [label,value] of lines){const tr=document.createElement('tr'),td1=document.createElement('td'),td2=document.createElement('td');td1.textContent=label;td2.textContent=value;td2.style.textAlign='right';td2.style.fontWeight='600';td1.style.padding='7px 5px';td2.style.padding='7px 5px';td1.style.borderBottom=td2.style.borderBottom='1px solid #dce4ee';tr.append(td1,td2);table.append(tr)}
@@ -402,14 +502,15 @@ $('account-form').addEventListener('submit',async e=>{e.preventDefault();if(!cli
 const safeText=x=>String(x??'');
 const currentAccountName=()=>accountsCache.find(x=>x.id===activeAccountId)?.nombre||'cuenta';
 const slug=x=>safeText(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]/g,'_').slice(0,70);
-function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
+function downloadFile(name,content,mime){const blob=content instanceof Blob?content:new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
 function csvEscape(x){const v=safeText(x);return '"'+v.replace(/"/g,'""')+'"'}
 function makeCSV(items,columns){const lines=[columns.map(c=>csvEscape(c[0])).join(';')];for(const item of items)lines.push(columns.map(c=>csvEscape(item[c[1]])).join(';'));return '\ufeff'+lines.join('\r\n')}
 async function allRows(table,accountId){const rows=[];for(let start=0;start<100000;start+=500){const {data,error}=await client.from(table).select('*').eq('cuenta_id',accountId).range(start,start+499);if(error)throw error;rows.push(...(data||[]));if((data||[]).length<500)return rows}throw Error('La cuenta tiene demasiados registros para esta exportación; utiliza una exportación de servidor.')}
 function guardAccount(){if(!client||!activeAccountId)throw Error('Selecciona una cuenta e inicia sesión.');return activeAccountId}
 const exportColsInvoice=[['Número','numero'],['Serie','serie'],['Fecha','fecha'],['Estado','estado'],['Destinatario','destinatario_nombre'],['NIF','destinatario_nif'],['Concepto','concepto'],['Base (céntimos)','base_centimos'],['IVA (céntimos)','iva_centimos'],['IRPF (céntimos)','irpf_centimos'],['Total (céntimos)','total_centimos'],['Fecha cobro','fecha_cobro'],['Vencimiento','fecha_vencimiento']];
 const exportColsExpense=[['Fecha','fecha'],['Tipo','tipo_documento'],['Proveedor','proveedor_nombre'],['Número','numero_documento'],['Concepto','concepto'],['Base (céntimos)','base_centimos'],['IVA (%)','iva_pct'],['IVA deducible (%)','iva_deducible_pct'],['IRPF deducible (%)','irpf_deducible_pct'],['Nombre justificante','archivo_nombre']];
-async function handleExport(kind){const b=$(kind==='invoices'?'export-invoices':kind==='expenses'?'export-expenses':'export-backup');b.disabled=true;const msg=$('export-message');try{const account=guardAccount(),name=slug(currentAccountName()),stamp=new Date().toISOString().slice(0,10);msg.textContent='Preparando descarga…';if(kind==='invoices'||kind==='expenses'){const table=kind==='invoices'?'facturas':'gastos',rows=await allRows(table,account);if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la descarga.');downloadFile(`solera_${name}_${table}_${stamp}.csv`,makeCSV(rows,kind==='invoices'?exportColsInvoice:exportColsExpense),'text/csv;charset=utf-8');msg.textContent=`Descargados ${rows.length} registros en CSV. Los importes están expresados en céntimos.`}else{const tables=['datos_fiscales','representadas','proveedores','categorias','gastos','facturas'];const payload={formato:'solera-pruebas-copia-v1',fecha:new Date().toISOString(),cuenta:{id:account,nombre:currentAccountName()},datos:{},aviso:'Copia de metadatos y registros. NO incluye el contenido binario de justificantes ni logotipos. NO es restaurable automáticamente.'};for(const table of tables)payload.datos[table]=await allRows(table,account);if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la descarga.');downloadFile(`solera_${name}_datos_${stamp}.json`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');msg.textContent='Copia JSON descargada. Guarda también los justificantes por separado.'}}catch(err){msg.textContent='No se pudo exportar: '+err.message}finally{b.disabled=false}}
+async function handleExport(kind){const b=$(kind==='invoices'?'export-invoices':kind==='expenses'?'export-expenses':'export-backup');b.disabled=true;const msg=$('export-message');try{const account=guardAccount(),name=slug(currentAccountName()),stamp=new Date().toISOString().slice(0,10);msg.textContent='Preparando descarga…';if(kind==='invoices'||kind==='expenses'){const table=kind==='invoices'?'facturas':'gastos',rows=await allRows(table,account);if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la descarga.');downloadFile(`solera_${name}_${table}_${stamp}.csv`,makeCSV(rows,kind==='invoices'?exportColsInvoice:exportColsExpense),'text/csv;charset=utf-8');msg.textContent=`Descargados ${rows.length} registros en CSV. Los importes están expresados en céntimos.`}else{const tables=['datos_fiscales','representadas','proveedores','categorias','gastos','facturas','abonos'];const payload={formato:'solera-pruebas-copia-v1',fecha:new Date().toISOString(),cuenta:{id:account,nombre:currentAccountName()},datos:{},aviso:'Copia de metadatos y registros. NO incluye el contenido binario de justificantes ni logotipos. NO es restaurable automáticamente.'};for(const table of tables)payload.datos[table]=await allRows(table,account);if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la descarga.');downloadFile(`solera_${name}_datos_${stamp}.json`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');msg.textContent='Copia JSON descargada. Guarda también los justificantes por separado.'}}catch(err){msg.textContent='No se pudo exportar: '+err.message}finally{b.disabled=false}}
+$('export-credits').onclick=async()=>{const button=$('export-credits');buttonBusy(button,true);try{const account=guardAccount();const rows=await allRows('abonos',account);if(activeAccountId!==account)throw Error('Cambio de cuenta');downloadFile(`solera_${slug(currentAccountName())}_abonos.csv`,makeCSV(rows,['id','cuenta_id','factura_id','tipo','estado','serie','numero','fecha','motivo','base_centimos','iva_pct','irpf_pct']),'text/csv;charset=utf-8')}catch(err){status('Error exportando abonos: '+err.message,'error')}finally{buttonBusy(button,false)}};
 $('export-invoices').onclick=()=>handleExport('invoices');$('export-expenses').onclick=()=>handleExport('expenses');$('export-backup').onclick=()=>handleExport('backup');
 function renderCollections(){const el=$('collections-summary');const issued=invoicesCache.filter(x=>x.estado==='emitida');const pending=issued.filter(x=>!x.fecha_cobro);const paid=issued.filter(x=>!!x.fecha_cobro);const today=new Date().toISOString().slice(0,10);const overdue=pending.filter(x=>x.fecha_vencimiento&&x.fecha_vencimiento<today);const total=rows=>rows.reduce((a,x)=>a+Number(x.total_centimos||0),0);el.replaceChildren();for(const line of [`Facturas emitidas: ${issued.length}`,`Cobradas: ${paid.length} · ${euroFormat(total(paid)/100)}`,`Pendientes: ${pending.length} · ${euroFormat(total(pending)/100)}`,`Vencidas sin cobrar: ${overdue.length} · ${euroFormat(total(overdue)/100)}`]){const p=document.createElement('div');p.textContent=line;el.append(p)}const hint=document.createElement('small');hint.textContent='Importes basados en las facturas cargadas; revisa fechas y cobros con tu banco.';el.append(hint)}
 function renderCatalog(kind){const isP=kind==='proveedores',list=isP?providersCache:categoriesCache,holder=$(isP?'providers-list':'categories-list');holder.replaceChildren();if(!list.length){holder.textContent='Sin registros';return}for(const x of list){const row=document.createElement('div');row.className='account';const label=document.createElement('span');label.textContent=x.nombre;const actions=document.createElement('div');actions.className='account-buttons';const edit=document.createElement('button');edit.className='secondary';edit.type='button';edit.textContent='Renombrar';edit.onclick=()=>catalogEdit(kind,x);const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Eliminar';del.onclick=()=>catalogRemove(kind,x);actions.append(edit,del);row.append(label,actions);holder.append(row)}}
@@ -425,5 +526,73 @@ async function loadAccountLogo(account){const info=$('logo-state'),image=$('logo
 $('logo-save').onclick=async()=>{const account=guardAccount(),file=$('account-logo').files[0];if(!file){status('Selecciona una imagen.','error');return}const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[file.type];if(!ext||file.size>2*1024*1024){status('Se admite PNG, JPG o WEBP hasta 2 MB.','error');return}const button=$('logo-save');button.disabled=true;try{const folder=await logoFolder(account),path=`${folder}/${crypto.randomUUID()}.${ext}`;const {error}=await client.storage.from('justificantes').upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;if(activeAccountId===account){$('account-logo').value='';await loadAccountLogo(account);status('Logotipo guardado en Supabase. Se usará en las facturas de esta cuenta.','good')}}catch(err){status('No se pudo guardar el logotipo: '+err.message,'error')}finally{button.disabled=false}};
 $('logo-remove').onclick=async()=>{const account=guardAccount();if(!currentLogo)return;if(!confirm('¿Quitar el logotipo personalizado de esta cuenta?'))return;const {error}=await client.storage.from('justificantes').remove(currentLogo.files);if(error){status('No se pudo eliminar el logotipo: '+error.message,'error');return}if(activeAccountId===account){await loadAccountLogo(account);status('Logotipo personalizado retirado.','good')}};
 
-$('logout').onclick=async()=>{if(client)await client.auth.signOut();$('workspace').hidden=true;$('management').hidden=true;activeAccountId=null;accountsCache=[];repsCache=[];invoicesCache=[];expensesCache=[];providersCache=[];categoriesCache=[];fiscalCache=null;releaseExpensePreview();$('logout').hidden=true;$('password').value='';status('Sesión cerrada.','good')};
+
+// Nuevas herramientas v3: informe anual y respaldo de archivos sin restauración.
+const annualYear=$('annual-year');
+for(let y=new Date().getFullYear()+1;y>=2023;y--)annualYear.add(new Option(String(y),String(y)));
+annualYear.value=String(new Date().getFullYear());
+let annualCsvContent=null,annualCsvAccount=null;
+function resetAnnual(){annualCsvContent=null;annualCsvAccount=null;$('annual-csv').disabled=true;$('annual-result').textContent='Pulsa «Calcular año» para la cuenta seleccionada.'}
+annualYear.onchange=resetAnnual;
+async function calculateAnnual(){
+ const account=guardAccount(),year=Number(annualYear.value),start=`${year}-01-01`,end=`${year+1}-01-01`,button=$('annual-calc');
+ buttonBusy(button,true);resetAnnual();$('annual-result').textContent='Calculando el resumen anual…';
+ try{
+  const [docs,exps,credits]=await Promise.all([
+    taxFetchAll('facturas','id,fecha,estado,base_centimos,iva_centimos,irpf_centimos,iva_pct,irpf_pct',account,start,end,true),
+    taxFetchAll('gastos','id,fecha,base_centimos,iva_pct,iva_deducible_pct,irpf_deducible_pct',account,start,end,false),
+    taxFetchAll('abonos','id,fecha,estado,base_centimos,iva_pct,irpf_pct',account,start,end,true)
+  ]);
+  if(activeAccountId!==account)return;
+  const add=(list,fn)=>list.reduce((v,r)=>v+fn(r),0);
+  const base=add(docs,r=>Number(r.base_centimos||0));
+  const iva=add(docs,r=>Number(r.iva_centimos??fiscalCents(r.base_centimos,r.iva_pct)));
+  const ret=add(docs,r=>Number(r.irpf_centimos??fiscalCents(r.base_centimos,r.irpf_pct)));
+  const cBase=add(credits,r=>Number(r.base_centimos));const cIva=add(credits,r=>fiscalCents(r.base_centimos,r.iva_pct));const cRet=add(credits,r=>fiscalCents(r.base_centimos,r.irpf_pct));
+  const gBase=add(exps,r=>Number(r.base_centimos||0));
+  const gIVA=add(exps,r=>fiscalCents(r.base_centimos,r.iva_pct));
+  const gDedIVA=add(exps,r=>fiscalCents(fiscalCents(r.base_centimos,r.iva_pct),r.iva_deducible_pct));
+  const gDedBase=add(exps,r=>fiscalCents(r.base_centimos,r.irpf_deducible_pct));
+  const records=[['Año',String(year)],['Cuenta',currentAccountName()],['Facturas emitidas',docs.length],['Base de facturas (€)',(base/100).toFixed(2)],['IVA repercutido (€)',(iva/100).toFixed(2)],['IRPF retenido (€)',(ret/100).toFixed(2)],['Abonos emitidos',credits.length],['Base abonada (€)',(-cBase/100).toFixed(2)],['IVA abonado (€)',(-cIva/100).toFixed(2)],['IRPF rectificado (€)',(-cRet/100).toFixed(2)],['IVA repercutido neto (€)',((iva-cIva)/100).toFixed(2)],['Retenciones netas (€)',((ret-cRet)/100).toFixed(2)],['Gastos registrados',exps.length],['Base de gastos (€)',(gBase/100).toFixed(2)],['IVA soportado (€)',(gIVA/100).toFixed(2)],['IVA deducible indicado (€)',(gDedIVA/100).toFixed(2)],['Base gastos deducible IRPF indicada (€)',(gDedBase/100).toFixed(2)],['Diferencia orientativa IVA (€)',((iva-cIva-gDedIVA)/100).toFixed(2)]];
+  const box=$('annual-result');box.replaceChildren();const t=document.createElement('table');t.style.width='100%';for(const [k,v] of records){const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=k;b.textContent=String(v);b.style.textAlign='right';tr.append(a,b);t.append(tr)}box.append(t);
+  const caution=document.createElement('small');caution.textContent='Cifras orientativas por fecha de documento; verificar deducibilidad y otros ajustes con la gestoría.';box.append(caution);
+  annualCsvContent='\ufeff'+[['Campo','Valor'],...records].map(row=>row.map(csvEscape).join(';')).join('\r\n');annualCsvAccount=account;$('annual-csv').disabled=false;
+ }catch(err){$('annual-result').textContent='No se pudo calcular el año: '+err.message}
+ finally{buttonBusy(button,false)}
+}
+$('annual-calc').onclick=calculateAnnual;
+$('annual-csv').onclick=()=>{if(!annualCsvContent||annualCsvAccount!==activeAccountId){resetAnnual();return}downloadFile(`solera_${slug(currentAccountName())}_resumen_${annualYear.value}.csv`,annualCsvContent,'text/csv;charset=utf-8')};
+// Copia completa descargada localmente: datos + adjuntos + logos privados.
+$('export-full-backup').onclick=async()=>{
+ const button=$('export-full-backup'),msg=$('export-message');buttonBusy(button,true);
+ try{
+  if(!window.JSZip)throw Error('No se cargó la librería de ZIP. Comprueba tu conexión a Internet.');
+  const account=guardAccount(),accountName=currentAccountName(),zip=new JSZip();
+  const payload={formato:'solera-pruebas-archivo-completo-v1',fecha:new Date().toISOString(),cuenta:{id:account,nombre:accountName},datos:{},adjuntos:[],nota:'Copia de consulta para conservación. La aplicación NO incluye restauración automática.'};
+  for(const table of ['datos_fiscales','representadas','proveedores','categorias','gastos','facturas','abonos'])payload.datos[table]=await allRows(table,account);
+  if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la copia.');
+  const paths=new Set((payload.datos.gastos||[]).map(x=>x.archivo_ruta).filter(Boolean));
+  const folder=await logoFolder(account);
+  const {data:logos,error:logoError}=await client.storage.from('justificantes').list(folder,{limit:1000});if(logoError)throw logoError;
+  if((logos||[]).length===1000)throw Error('Hay demasiados logotipos: comprueba la carpeta antes de hacer una copia completa.');
+  for(const file of logos||[])if(file.name&&/\.(png|jpe?g|webp)$/i.test(file.name))paths.add(folder+'/'+file.name);
+  let totalBytes=0,done=0;
+  for(const path of paths){
+   if(activeAccountId!==account)throw Error('Has cambiado de cuenta durante la copia.');
+   if(!path.startsWith(folder.slice(0,folder.lastIndexOf('/'))+'/'))throw Error('Referencia de adjunto fuera de la cuenta activa: '+path);
+   msg.textContent=`Descargando adjuntos ${done+1}/${paths.size}…`;
+   const {data,error}=await client.storage.from('justificantes').download(path);if(error||!data)throw Error('No se pudo descargar '+path+': '+(error?.message||'Archivo inexistente'));
+   totalBytes+=data.size;if(totalBytes>150*1024*1024)throw Error('La copia supera 150 MB. Realiza un respaldo externo de archivos grandes.');
+   zip.file('archivos/'+path,data);payload.adjuntos.push({ruta:path,tamano:data.size});done++;
+  }
+  zip.file('datos.json',JSON.stringify(payload,null,2));
+  msg.textContent='Comprimiendo copia…';const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:4}});
+  if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la copia.');
+  downloadFile(`solera_${slug(accountName)}_completa_${new Date().toISOString().slice(0,10)}.zip`,blob,'application/zip');
+  msg.textContent=`Copia ZIP generada: ${payload.adjuntos.length} archivo(s) adjunto(s). Guárdala en lugar seguro y comprueba que abre correctamente.`;
+ }catch(err){msg.textContent='Copia no completada: '+err.message}
+ finally{buttonBusy(button,false)}
+};
+
+$('logout').onclick=async()=>{if(client)await client.auth.signOut();$('workspace').hidden=true;$('management').hidden=true;activeAccountId=null;accountsCache=[];repsCache=[];invoicesCache=[];creditsCache=[];expensesCache=[];providersCache=[];categoriesCache=[];fiscalCache=null;releaseExpensePreview();$('logout').hidden=true;$('password').value='';status('Sesión cerrada.','good')};
 </script></body></html>
