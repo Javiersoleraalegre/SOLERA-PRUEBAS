@@ -586,10 +586,17 @@ $('export-full-backup').onclick=async()=>{
    zip.file('archivos/'+path,data);payload.adjuntos.push({ruta:path,tamano:data.size});done++;
   }
   zip.file('datos.json',JSON.stringify(payload,null,2));
-  msg.textContent='Comprimiendo copia…';const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:4}});
+  msg.textContent='Comprimiendo y comprobando copia…';const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:4}});
+  // Validar la estructura del ZIP antes de ofrecer una copia que pudiera estar incompleta.
+  const verification=await JSZip.loadAsync(blob,{checkCRC32:true});
+  const metadata=verification.file('datos.json');
+  if(!metadata)throw Error('La copia generada no contiene datos.json. No se descargará como copia completa.');
+  const verified=JSON.parse(await metadata.async('string'));
+  if(verified.cuenta?.id!==account||!verified.datos||!['datos_fiscales','representadas','proveedores','categorias','gastos','facturas','abonos'].every(table=>Array.isArray(verified.datos[table])))throw Error('La copia no contiene todos los apartados esperados.');
+  if(!payload.adjuntos.every(item=>verification.file('archivos/'+item.ruta)))throw Error('Faltan archivos adjuntos dentro de la copia ZIP.');
   if(activeAccountId!==account)throw Error('Has cambiado de cuenta. Repite la copia.');
   downloadFile(`solera_${slug(accountName)}_completa_${new Date().toISOString().slice(0,10)}.zip`,blob,'application/zip');
-  msg.textContent=`Copia ZIP generada: ${payload.adjuntos.length} archivo(s) adjunto(s). Guárdala en lugar seguro y comprueba que abre correctamente.`;
+  msg.textContent=`Copia ZIP comprobada y descargada: ${payload.adjuntos.length} archivo(s) adjunto(s). Guárdala en lugar seguro. La restauración automática aún no está disponible.`;
  }catch(err){msg.textContent='Copia no completada: '+err.message}
  finally{buttonBusy(button,false)}
 };
