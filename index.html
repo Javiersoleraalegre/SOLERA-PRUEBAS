@@ -1,22 +1,268 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SOLERA FACTURA · Prueba de acceso</title>
-<style>:root{font-family:system-ui,-apple-system,Arial,sans-serif;color:#132941;background:#f2f5fa}*{box-sizing:border-box}body{margin:0}header{background:#122d4d;color:white;padding:26px 20px}header>div{max-width:820px;margin:auto}h1{margin:0;font-size:26px}header p{margin:5px 0 0;color:#d0dbea}main{max-width:820px;margin:24px auto;padding:0 15px}.panel{background:white;border:1px solid #dce4ee;border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #112b4010}h2{margin:0 0 12px;font-size:20px}label{display:block;margin:14px 0;font-weight:600;font-size:14px}input{display:block;width:100%;padding:12px;border:1px solid #bbc9d7;border-radius:8px;margin-top:6px;font:inherit}button{border:0;background:#1760b7;color:white;padding:12px 15px;border-radius:9px;cursor:pointer;font-weight:700}button:disabled{opacity:.55;cursor:wait}.secondary{background:#e5edf7;color:#234466}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.muted{color:#657489;font-size:14px}.status{padding:10px;background:#f0f6ff;border-radius:8px;white-space:pre-wrap}.error{background:#fff0f0;color:#8c1525}.good{background:#edfaf0;color:#17612b}.account{padding:12px;background:#f6f9fc;border:1px solid #dce4ee;border-radius:9px;margin:7px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}small{display:block;color:#657489;margin-top:8px}section[hidden]{display:none!important}</style>
-</head><body><header><div><h1>SOLERA FACTURA</h1><p>Prueba aislada · acceso y cuentas en Supabase · no modifica la aplicación antigua</p></div></header><main>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SOLERA FACTURA · Facturas y gastos de prueba</title>
+<style>:root{font-family:system-ui,-apple-system,Arial,sans-serif;color:#132941;background:#f2f5fa}*{box-sizing:border-box}body{margin:0}header{background:#122d4d;color:white;padding:26px 20px}header>div{max-width:1050px;margin:auto}h1{margin:0;font-size:26px}header p{margin:5px 0 0;color:#d0dbea}main{max-width:1050px;margin:24px auto;padding:0 15px}.panel{background:white;border:1px solid #dce4ee;border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #112b4010}h2{margin:0 0 12px;font-size:20px}label{display:block;margin:14px 0;font-weight:600;font-size:14px}input{display:block;width:100%;padding:12px;border:1px solid #bbc9d7;border-radius:8px;margin-top:6px;font:inherit}button{border:0;background:#1760b7;color:white;padding:12px 15px;border-radius:9px;cursor:pointer;font-weight:700}button:disabled{opacity:.55;cursor:wait}.secondary{background:#e5edf7;color:#234466}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.muted{color:#657489;font-size:14px}.status{padding:10px;background:#f0f6ff;border-radius:8px;white-space:pre-wrap}.error{background:#fff0f0;color:#8c1525}.good{background:#edfaf0;color:#17612b}.account{padding:12px;background:#f6f9fc;border:1px solid #dce4ee;border-radius:9px;margin:7px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}small{display:block;color:#657489;margin-top:8px}section[hidden]{display:none!important}select,textarea{display:block;width:100%;padding:12px;border:1px solid #bbc9d7;border-radius:8px;margin-top:6px;font:inherit;background:white}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:0 16px}.actions{display:flex;flex-wrap:wrap;gap:9px}.danger{background:#ffeaec;color:#a12738}.account.selected{border-color:#1760b7;background:#edf5ff}.account-info{flex:1;min-width:150px}.account-buttons{display:flex;gap:6px;flex-wrap:wrap}.account-buttons button{padding:8px 10px}.panel-inner{border:1px solid #dce4ee;border-radius:10px;padding:15px;margin-top:15px;background:#fafcff}.hint{font-size:13px;color:#64748b}
+.invoice-list{display:grid;gap:9px}.invoice-item{border:1px solid #dce4ee;border-radius:10px;padding:12px;background:white}.invoice-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.invoice-detail{color:#52657b;font-size:13px;margin:7px 0}.invoice-buttons{display:flex;flex-wrap:wrap;gap:7px}.invoice-buttons button{padding:8px 10px}.tag{font-size:12px;background:#e8eef7;border-radius:100px;padding:5px 9px;font-weight:700}.tag.issued{background:#e9f7ed;color:#18672d}.invoice-summary{background:#f0f5fa;padding:12px;border-radius:9px;margin:12px 0;line-height:1.8}.invoice-summary strong{font-size:19px}.notice{padding:12px;background:#fff4df;border:1px solid #efd28d;border-radius:8px;font-size:13px}
+
+/* Gastos: disposición fija en el documento, sin sticky ni position:fixed */
+.expense-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+.expense-layout>*{min-width:0}
+.expense-preview{border:1px solid #dce4ee;border-radius:10px;background:#fff;padding:12px;min-height:250px;overflow:hidden;position:static}
+.expense-preview iframe{width:100%;height:540px;border:0;display:block;background:#fff}
+.expense-preview img{display:block;max-width:100%;max-height:540px;margin:auto;object-fit:contain}
+.expense-preview p{font-size:13px;color:#64748b}
+.expense-preview .preview-label{font-weight:700;overflow-wrap:anywhere}
+.expense-item{border:1px solid #dce4ee;border-radius:9px;padding:12px;margin:9px 0;background:#fff}
+.expense-item .actions button{padding:8px 10px}
+@media(max-width:720px){.expense-layout{grid-template-columns:1fr}.expense-preview iframe{height:420px}}
+</style>
+</head><body><header><div><h1>SOLERA FACTURA</h1><p>Versión de pruebas · Supabase · cuentas, datos fiscales, representadas, facturas y gastos</p></div></header><main>
 <section class="panel" id="settings"><h2>1. Conectar con tu proyecto</h2><p class="muted">Copia estos dos valores de Supabase → Project Settings → API Keys (o Connect). La clave <b>publishable / anon</b> es apta para el navegador; nunca uses una clave secret o service_role.</p><label>Project URL<input id="url" type="url" placeholder="https://xxxxx.supabase.co" autocomplete="url"></label><label>Publishable key (o anon key)<input id="key" type="text" placeholder="sb_publishable_... o eyJ..." autocomplete="off" spellcheck="false"></label><button id="connect" type="button">Preparar conexión</button><small>Los valores se guardan solo en este navegador para las siguientes pruebas. Necesita Internet para acceder a Supabase.</small></section>
 <section class="panel" id="login" hidden><h2>2. Iniciar sesión</h2><p class="muted">Utiliza el usuario que creaste en Authentication → Users.</p><form id="login-form"><label>Correo<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><div class="row"><button type="submit">Entrar</button><button type="button" class="secondary" id="logout" hidden>Cerrar sesión</button></div></form></section>
-<section class="panel" id="workspace" hidden><h2>3. Cuentas de facturación</h2><p id="session" class="muted"></p><form id="account-form"><label>Nombre de una cuenta de prueba<input id="account-name" maxlength="100" placeholder="PRUEBA SOLERA" required></label><button type="submit">Crear cuenta</button></form><h3>Cuentas encontradas</h3><div id="accounts"></div><button type="button" class="secondary" id="refresh">Actualizar listado</button><small>Esta prueba solo crea y consulta cuentas. No crea facturas ni gastos.</small></section>
+<section class="panel" id="workspace" hidden><h2>3. Cuentas de facturación</h2><p id="session" class="muted"></p><form id="account-form"><label>Nombre de una cuenta de prueba<input id="account-name" maxlength="100" placeholder="PRUEBA SOLERA" required></label><button type="submit">Crear cuenta</button></form><h3>Cuentas encontradas</h3><div id="accounts"></div><button type="button" class="secondary" id="refresh">Actualizar listado</button><small>Selecciona una cuenta para gestionar sus datos fiscales y representadas. Incluye un módulo de facturas de prueba; todavía no válido para facturación oficial.</small></section>
+ <section class="panel" id="management" hidden><h2>4. Gestión de la cuenta</h2><label>Cuenta de facturación activa<select id="active-account"></select></label><p class="muted">Los datos de una cuenta se mantienen separados de los demás titulares.</p>
+<div class="panel-inner"><h3>Datos fiscales</h3><form id="fiscal-form"><div class="fields"><label>Nombre fiscal / razón social<input name="nombre_fiscal" required></label><label>NIF<input name="nif" required></label><label>Dirección fiscal<input name="direccion"></label><label>Código postal<input name="codigo_postal"></label><label>Localidad<input name="localidad"></label><label>Provincia<input name="provincia"></label><label>Correo electrónico<input name="email" type="email"></label><label>Teléfono<input name="telefono"></label><label>IBAN<input name="iban"></label><label>IVA predeterminado (%)<input name="iva_defecto" type="number" min="0" max="100" step="0.01" value="21"></label><label>IRPF predeterminado (%)<input name="irpf_defecto" type="number" min="0" max="100" step="0.01" value="15"></label></div><button type="submit">Guardar datos fiscales</button></form></div>
+<div class="panel-inner"><h3>Empresas representadas</h3><p class="hint">Cada representada puede tener su propio plazo, periodicidad y porcentaje de IRPF.</p><form id="rep-form"><input type="hidden" name="id"><div class="fields"><label>Nombre / razón social<input name="nombre" required></label><label>NIF<input name="nif"></label><label>Dirección<input name="direccion"></label><label>Código postal<input name="codigo_postal"></label><label>Localidad<input name="localidad"></label><label>Provincia<input name="provincia"></label><label>Email<input name="email" type="email"></label><label>Forma de pago<input name="forma_pago" value="Transferencia"></label><label>Plazo de cobro (días)<input name="plazo_pago_dias" type="number" min="0" max="365" value="30"></label><label>Día fijo de pago (opcional)<input name="dia_fijo_pago" type="number" min="1" max="28" placeholder="Sin día fijo"></label><label>Periodicidad<select name="periodicidad"><option>Variable</option><option>Mensual</option><option>Trimestral</option></select></label><label>IVA (%)<input name="iva_pct" type="number" min="0" max="100" step="0.01" value="21"></label><label>IRPF (%)<input name="irpf_pct" type="number" min="0" max="100" step="0.01" value="15"></label><label>Estado<select name="activa"><option value="true">Activa</option><option value="false">Inactiva</option></select></label></div><div class="actions"><button type="submit" id="rep-save">Guardar representada</button><button type="button" class="secondary" id="rep-cancel">Cancelar edición</button></div></form><h3>Representadas de esta cuenta</h3><div id="rep-list"></div></div>
+
+<div class="panel-inner" id="invoice-module">
+<h3>Facturas emitidas · Versión de pruebas</h3>
+<p class="notice">Módulo experimental para comprobar borradores, numeración y PDF. No está validado para emitir facturas oficiales ni cumple todavía todos los requisitos fiscales y de registro. Utiliza solamente datos ficticios.</p>
+<form id="invoice-form">
+<input type="hidden" name="id">
+<div class="fields">
+<label>Tipo<select name="tipo" id="inv-type"><option value="Comisión">Comisión</option><option value="Extraordinaria">Extraordinaria</option></select></label>
+<label>Fecha<input name="fecha" type="date" required></label>
+<label>Serie<input name="serie" maxlength="12" value="A" required></label>
+<label>Representada (comisiones)<select name="representada_id" id="inv-rep"><option value="">Selecciona una empresa</option></select></label>
+<label>Nombre del destinatario<input name="destinatario_nombre" required></label>
+<label>NIF destinatario<input name="destinatario_nif"></label>
+<label>Dirección del destinatario<input name="destinatario_direccion"></label>
+<label>Concepto<input name="concepto" required placeholder="Comisiones comerciales"></label>
+<label>Base imponible (€)<input name="base_euros" type="number" min="0" step="0.01" required></label>
+<label>IVA (%)<input name="iva_pct" type="number" min="0" max="100" step="0.01" value="21" required></label>
+<label>IRPF (%)<input name="irpf_pct" type="number" min="0" max="100" step="0.01" value="15" required></label>
+<label>Fecha de vencimiento<input name="fecha_vencimiento" type="date"></label>
+<label>Forma de pago<input name="forma_pago" value="Transferencia"></label>
+</div>
+<div id="invoice-calculation" class="invoice-summary">Introduce la base imponible para ver el cálculo.</div>
+<div class="actions"><button type="submit" id="invoice-save">Guardar borrador</button><button type="button" class="secondary" id="invoice-cancel">Cancelar edición</button></div>
+</form>
+<h3>Borradores y facturas de prueba</h3>
+<div id="invoice-list" class="invoice-list"><p class="muted">Selecciona una cuenta.</p></div>
+<button type="button" id="invoice-refresh" class="secondary">Actualizar facturas</button>
+</div>
+
+<div class="panel-inner" id="expense-module">
+ <h3>Gastos y facturas recibidas · Versión de pruebas</h3>
+ <p class="hint">Introduce los datos manualmente. Adjunta un PDF o una fotografía (máximo 10 MB). La vista previa ocupa su sitio y no flota sobre los campos. Los justificantes se almacenan de forma privada en Supabase.</p>
+ <div class="expense-layout">
+  <form id="expense-form">
+   <input type="hidden" name="id">
+   <label>Fecha<input type="date" name="fecha" required></label>
+   <label>Tipo de documento<select name="tipo_documento"><option>Factura recibida</option><option>Gasto / justificante</option></select></label>
+   <label>Proveedor habitual (opcional)<select name="proveedor_id" id="exp-provider"><option value="">Otro proveedor</option></select></label>
+   <label>Proveedor / comercio<input name="proveedor_nombre" required maxlength="200" placeholder="Nombre del comercio"></label>
+   <label>Número de factura / ticket<input name="numero_documento" maxlength="100"></label>
+   <label>Concepto<input name="concepto" required maxlength="300" placeholder="Ej. Combustible"></label>
+   <label>Categoría (opcional)<select name="categoria_id" id="exp-category"><option value="">Sin categoría</option></select></label>
+   <div class="fields">
+    <label>Base imponible (€)<input type="number" name="base_euros" min="0" step="0.01" required></label>
+    <label>IVA (%)<select name="iva_pct"><option value="0">0 %</option><option value="4">4 %</option><option value="10">10 %</option><option value="21" selected>21 %</option></select></label>
+    <label>IVA deducible (%)<input type="number" name="iva_deducible_pct" min="0" max="100" step="0.01" value="100" required></label>
+    <label>IRPF deducible (%)<input type="number" name="irpf_deducible_pct" min="0" max="100" step="0.01" value="100" required></label>
+   </div>
+   <div id="expense-calculation" class="invoice-summary">Introduce la base imponible para ver el total.</div>
+   <label>Adjuntar PDF o fotografía<input type="file" id="exp-file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"></label>
+   <small id="exp-file-note">Puedes dejarlo vacío. Si editas un gasto, el adjunto anterior se conserva salvo que selecciones otro.</small>
+   <div class="actions"><button type="submit" id="exp-save">Guardar gasto</button><button type="button" class="secondary" id="exp-cancel">Cancelar edición</button></div>
+  </form>
+  <div class="expense-preview" id="exp-preview"><div class="preview-label">Vista previa del justificante</div><p>Selecciona una fotografía o PDF para verlo aquí mientras introduces los datos.</p></div>
+ </div>
+ <h3>Gastos registrados en esta cuenta</h3>
+ <div id="expense-list"><p class="muted">Selecciona una cuenta.</p></div>
+ <button type="button" id="expense-refresh" class="secondary">Actualizar gastos</button>
+</div>
+</section>
 <p id="status" class="status" role="status">Primero introduce la URL y la clave pública del proyecto.</p>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);let client=null;const status=(message,kind='')=>{$('status').textContent=message;$('status').className='status '+kind};const buttonBusy=(button,busy)=>button.disabled=busy;
-const keys={url:'solera_test_supabase_url',key:'solera_test_supabase_publishable'};
+let activeAccountId=null, accountsCache=[], repsCache=[], invoicesCache=[], fiscalCache=null, expensesCache=[], providersCache=[], categoriesCache=[], previewObjectUrl=null, currentSavedPath=null;const keys={url:'solera_test_supabase_url',key:'solera_test_supabase_publishable'};
 $('url').value=localStorage.getItem(keys.url)||'';$('key').value=localStorage.getItem(keys.key)||'';
 async function configure(){const u=$('url').value.trim().replace(/\/$/,'');const k=$('key').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u)){status('La URL debe tener el formato https://xxxxx.supabase.co','error');return}if(!k){status('Introduce la clave publishable o anon del proyecto.','error');return}if(!window.supabase?.createClient){status('No se pudo cargar la biblioteca de Supabase. Comprueba que tienes Internet.','error');return}try{client=window.supabase.createClient(u,k,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{headers:{'X-Client-Info':'solera-factura-login-test'}}});localStorage.setItem(keys.url,u);localStorage.setItem(keys.key,k);$('login').hidden=false;status('Conexión preparada. Introduce tu correo y contraseña.');const {data,error}=await client.auth.getSession();if(error)throw error;if(data.session)await showSignedIn(data.session.user)}catch(e){status('No se pudo preparar la conexión: '+e.message,'error')}}
 $('connect').onclick=configure;
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();if(!client)return;const button=$('login-form').querySelector('button[type=submit]');buttonBusy(button,true);status('Comprobando usuario…');try{const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await showSignedIn(data.user);status('Sesión iniciada. Ya puedes probar la creación de cuentas.','good')}catch(e){status('No se ha podido iniciar sesión: '+e.message,'error')}finally{buttonBusy(button,false)}});
 async function showSignedIn(user){$('session').textContent='Usuario conectado: '+user.email;$('workspace').hidden=false;$('logout').hidden=false;await refreshAccounts()}
-async function refreshAccounts(){if(!client)return;const {data,error}=await client.from('cuentas').select('id,nombre,creada_en').order('creada_en',{ascending:true});if(error){status('No se pueden consultar las cuentas: '+error.message+' (revisar permisos y RLS).','error');return}const holder=$('accounts');holder.replaceChildren();if(!data.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay cuentas. Crea una de prueba.';holder.appendChild(p)}for(const c of data){const div=document.createElement('div');div.className='account';const name=document.createElement('strong');name.textContent=c.nombre;const id=document.createElement('small');id.textContent='ID: '+c.id;div.append(name,id);holder.appendChild(div)}status('Consulta realizada correctamente: '+data.length+' cuenta(s).','good')}
+async function refreshAccounts(){
+ if(!client)return;
+ const {data,error}=await client.from('cuentas').select('id,nombre,creada_en').order('creada_en',{ascending:true});
+ if(error){status('No se pueden consultar las cuentas: '+error.message+' (revisar permisos y RLS).','error');return}
+ accountsCache=data||[];
+ const holder=$('accounts');holder.replaceChildren();
+ if(!accountsCache.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay cuentas. Crea una de prueba.';holder.appendChild(p)}
+ for(const c of accountsCache){
+  const div=document.createElement('div');div.className='account';div.classList.toggle('selected',c.id===activeAccountId);
+  const info=document.createElement('div');info.className='account-info';const name=document.createElement('strong');name.textContent=c.nombre;info.append(name);
+  const actions=document.createElement('div');actions.className='account-buttons';
+  const choose=document.createElement('button');choose.type='button';choose.textContent='Seleccionar';choose.className='secondary';choose.onclick=()=>selectAccount(c.id);
+  const rename=document.createElement('button');rename.type='button';rename.textContent='Renombrar';rename.className='secondary';rename.onclick=()=>renameAccount(c);
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Eliminar';remove.className='danger';remove.onclick=()=>deleteAccount(c);
+  actions.append(choose,rename,remove);div.append(info,actions);holder.append(div)
+ }
+ const select=$('active-account');select.replaceChildren();for(const c of accountsCache)select.add(new Option(c.nombre,c.id));
+ if(!accountsCache.some(c=>c.id===activeAccountId)) activeAccountId=accountsCache[0]?.id||null;
+ $('management').hidden=!activeAccountId;
+ if(activeAccountId){select.value=activeAccountId;await loadAccountDetails(activeAccountId)}
+ status('Consulta realizada correctamente: '+accountsCache.length+' cuenta(s).','good')
+}
+async function selectAccount(id){if(!accountsCache.some(c=>c.id===id))return;activeAccountId=id;$('active-account').value=id;await loadAccountDetails(id);document.querySelectorAll('.account').forEach((row,i)=>row.classList.toggle('selected',accountsCache[i]?.id===id))}
+$('active-account').onchange=e=>selectAccount(e.target.value);
+async function renameAccount(c){const nombre=prompt('Nuevo nombre de la cuenta:',c.nombre)?.trim();if(!nombre||nombre===c.nombre)return;const {error}=await client.from('cuentas').update({nombre}).eq('id',c.id);if(error)status('No se pudo renombrar la cuenta: '+error.message,'error');else await refreshAccounts()}
+async function deleteAccount(c){if(!confirm('¿Eliminar la cuenta «'+c.nombre+'»? Se eliminarán también sus datos fiscales, representadas y registros asociados. Esta acción no se puede deshacer.'))return;const confirmation=prompt('Para confirmar, escribe ELIMINAR:');if(confirmation!=='ELIMINAR')return;const {error}=await client.from('cuentas').delete().eq('id',c.id);if(error)status('No se pudo eliminar la cuenta: '+error.message,'error');else{if(activeAccountId===c.id)activeAccountId=null;await refreshAccounts()}}
+const fiscalColumns=['nombre_fiscal','nif','direccion','codigo_postal','localidad','provincia','email','telefono','iban','iva_defecto','irpf_defecto'];
+async function loadAccountDetails(id){
+ fiscalCache=null; // Evita mostrar el emisor de otra cuenta mientras se carga.
+ const {data:fiscal,error:fiscalError}=await client.from('datos_fiscales').select('*').eq('cuenta_id',id).maybeSingle();
+ if(activeAccountId!==id)return;
+ if(fiscalError){status('Error al consultar datos fiscales: '+fiscalError.message,'error');return}
+ fiscalCache=fiscal||null; // Emisor de la cuenta activa para PDF y emisión.
+ const form=$('fiscal-form');form.reset();for(const field of fiscalColumns)if(fiscal&&fiscal[field]!==null&&fiscal[field]!==undefined)form.elements.namedItem(field).value=fiscal[field];
+ const {data:reps,error:repError}=await client.from('representadas').select('*').eq('cuenta_id',id).order('nombre');
+ if(activeAccountId!==id)return;
+ if(repError){status('Error al consultar representadas: '+repError.message,'error');return}
+ repsCache=reps||[];resetRepForm();renderRepresentadas();fillInvoiceRepresentadas();resetInvoiceForm();await loadInvoices(id);if(activeAccountId===id){await loadExpenseData(id)}
+}
+$('fiscal-form').addEventListener('submit',async e=>{e.preventDefault();if(!activeAccountId)return;const button=e.target.querySelector('button[type=submit]');buttonBusy(button,true);try{
+ const values=Object.fromEntries(new FormData(e.target).entries());const payload={cuenta_id:activeAccountId};for(const field of fiscalColumns)payload[field]=values[field]??null;
+ for(const field of ['iva_defecto','irpf_defecto'])payload[field]=Number(payload[field]);
+ const {data:saved,error}=await client.from('datos_fiscales').upsert(payload,{onConflict:'cuenta_id'}).select('*').single();if(error)throw error;fiscalCache=saved;status('Datos fiscales guardados en Supabase.','good')
+ }catch(err){status('Error al guardar datos fiscales: '+err.message,'error')}finally{buttonBusy(button,false)}});
+function resetRepForm(){$('rep-form').reset();$('rep-form').elements.namedItem('id').value='';$('rep-save').textContent='Guardar representada'}
+$('rep-cancel').onclick=resetRepForm;
+function renderRepresentadas(){const holder=$('rep-list');holder.replaceChildren();if(!repsCache.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay representadas en esta cuenta.';holder.append(p);return}
+ for(const rep of repsCache){const row=document.createElement('div');row.className='account';const info=document.createElement('div');info.className='account-info';const strong=document.createElement('strong');strong.textContent=rep.nombre;const small=document.createElement('small');small.textContent=[rep.nif,rep.plazo_pago_dias+' días',rep.periodicidad].filter(Boolean).join(' · ');info.append(strong,small);
+ const actions=document.createElement('div');actions.className='account-buttons';const edit=document.createElement('button');edit.type='button';edit.textContent='Editar';edit.className='secondary';edit.onclick=()=>{const form=$('rep-form');for(const el of form.elements)if(el.name&&rep[el.name]!==undefined&&rep[el.name]!==null)el.value=String(rep[el.name]);form.elements.namedItem('activa').value=String(rep.activa);$('rep-save').textContent='Actualizar representada';form.scrollIntoView({behavior:'smooth',block:'center'})};
+ const del=document.createElement('button');del.type='button';del.textContent='Eliminar';del.className='danger';del.onclick=async()=>{if(!confirm('¿Eliminar la representada «'+rep.nombre+'»?'))return;const {error}=await client.from('representadas').delete().eq('id',rep.id).eq('cuenta_id',activeAccountId);if(error)status('No se pudo eliminar: '+error.message,'error');else{await loadAccountDetails(activeAccountId);status('Representada eliminada.','good')}};actions.append(edit,del);row.append(info,actions);holder.append(row)}
+}
+$('rep-form').addEventListener('submit',async e=>{e.preventDefault();if(!activeAccountId)return;const button=$('rep-save');buttonBusy(button,true);const id=e.target.elements.namedItem('id').value;const values=Object.fromEntries(new FormData(e.target).entries());try{
+ const payload={cuenta_id:activeAccountId,nombre:values.nombre.trim(),nif:values.nif||null,direccion:values.direccion||null,codigo_postal:values.codigo_postal||null,localidad:values.localidad||null,provincia:values.provincia||null,email:values.email||null,forma_pago:values.forma_pago||'Transferencia',plazo_pago_dias:Number(values.plazo_pago_dias),dia_fijo_pago:values.dia_fijo_pago?Number(values.dia_fijo_pago):null,periodicidad:values.periodicidad,iva_pct:Number(values.iva_pct),irpf_pct:Number(values.irpf_pct),activa:values.activa==='true'};
+ let q=id?client.from('representadas').update(payload).eq('id',id).eq('cuenta_id',activeAccountId):client.from('representadas').insert(payload);const {error}=await q;if(error)throw error;await loadAccountDetails(activeAccountId);status('Representada guardada en Supabase.','good')
+ }catch(err){status('Error al guardar representada: '+err.message,'error')}finally{buttonBusy(button,false)}});
+
+// Facturas de prueba: las escrituras se ejecutan con el usuario autenticado y RLS.
+const invoiceForm=$('invoice-form');
+const euroFormat=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n);
+const centsOf=v=>{const n=Number(v);if(!Number.isFinite(n)||n<0||Math.round(n*100)>Number.MAX_SAFE_INTEGER)throw Error('Base imponible no válida');return Math.round(n*100)};
+const pct=v=>{const n=Number(v);if(!Number.isFinite(n)||n<0||n>100)throw Error('Porcentaje fuera de rango (0 a 100)');return n};
+const roundCents=(base,p)=>Math.round((base*Number(p)/100)+Number.EPSILON);
+const currentFormTotal=()=>{
+  const form=invoiceForm.elements;
+  const raw=form.namedItem('base_euros').value;
+  const box=$('invoice-calculation');
+  if(!raw){box.textContent='Introduce la base imponible para ver el cálculo.';return}
+  try{
+   const b=centsOf(raw),v=roundCents(b,pct(form.namedItem('iva_pct').value)),r=roundCents(b,pct(form.namedItem('irpf_pct').value));
+   box.textContent=`Base ${euroFormat(b/100)}  +  IVA ${euroFormat(v/100)}  −  IRPF ${euroFormat(r/100)}  =  TOTAL ${euroFormat((b+v-r)/100)}`;
+  }catch(e){box.textContent=e.message}
+};
+for(const name of ['base_euros','iva_pct','irpf_pct'])invoiceForm.elements.namedItem(name).addEventListener('input',currentFormTotal);
+function resetInvoiceForm(){invoiceForm.reset();invoiceForm.elements.namedItem('id').value='';invoiceForm.elements.namedItem('fecha').value=new Date().toLocaleDateString('en-CA');$('invoice-save').textContent='Guardar borrador';currentFormTotal()}
+$('invoice-cancel').onclick=resetInvoiceForm;
+function fillInvoiceRepresentadas(){const select=$('inv-rep'),old=select.value;select.replaceChildren(new Option('Selecciona una empresa',''));for(const r of repsCache.filter(r=>r.activa))select.add(new Option(r.nombre,r.id));if([...select.options].some(o=>o.value===old))select.value=old}
+$('inv-rep').onchange=()=>{const r=repsCache.find(x=>x.id===$('inv-rep').value);if(!r)return;for(const [k,v] of Object.entries({destinatario_nombre:r.nombre,destinatario_nif:r.nif||'',destinatario_direccion:r.direccion||'',iva_pct:r.iva_pct,irpf_pct:r.irpf_pct,forma_pago:r.forma_pago||'Transferencia'}))invoiceForm.elements.namedItem(k).value=v;currentFormTotal()};
+$('inv-type').onchange=()=>{const commission=$('inv-type').value==='Comisión';$('inv-rep').required=commission; if(!commission)$('inv-rep').value=''};
+function invoiceNo(r){return r.estado==='emitida'?`${r.serie}${String(r.numero).padStart(3,'0')}/${String(r.fecha).slice(0,4)}`:'BORRADOR'}
+async function loadInvoices(id){
+ const {data,error}=await client.from('facturas').select('id,cuenta_id,representada_id,tipo,estado,serie,numero,fecha,destinatario_nombre,destinatario_nif,destinatario_direccion,concepto,base_centimos,iva_pct,irpf_pct,iva_centimos,irpf_centimos,total_centimos,fecha_vencimiento,fecha_cobro,forma_pago').eq('cuenta_id',id).order('creada_en',{ascending:false});
+ if(activeAccountId!==id)return;
+ if(error){status('Error consultando facturas: '+error.message,'error');return}
+ invoicesCache=data||[];renderInvoices();
+}
+function renderInvoices(){const holder=$('invoice-list');holder.replaceChildren();if(!invoicesCache.length){const p=document.createElement('p');p.className='muted';p.textContent='No hay facturas en esta cuenta.';holder.append(p);return}
+ for(const r of invoicesCache){
+  const row=document.createElement('div');row.className='invoice-item';const head=document.createElement('div');head.className='invoice-head';const title=document.createElement('strong');title.textContent=invoiceNo(r)+' · '+(r.destinatario_nombre||'Sin destinatario');const badge=document.createElement('span');badge.className='tag '+(r.estado==='emitida'?'issued':'');badge.textContent=r.estado==='emitida'?'Emitida':'Borrador';head.append(title,badge);
+  const detail=document.createElement('div');detail.className='invoice-detail';detail.textContent=`${r.fecha} · ${r.concepto||''} · Base ${euroFormat(r.base_centimos/100)} · Total ${euroFormat(r.total_centimos/100)}`;
+  const buttons=document.createElement('div');buttons.className='invoice-buttons';
+  const btn=(label,handler,kind='secondary')=>{const b=document.createElement('button');b.type='button';b.className=kind;b.textContent=label;b.onclick=handler;buttons.append(b)};
+  btn('Vista previa / PDF',()=>printInvoiceDraft(r));
+  if(r.estado==='borrador'){
+    btn('Editar',()=>editInvoice(r));
+    btn('Emitir prueba',()=>issueInvoice(r));
+    btn('Eliminar borrador',()=>removeInvoice(r),'danger');
+  }else{
+    btn(r.fecha_cobro?'Cobrado '+r.fecha_cobro:'Registrar cobro',()=>setInvoicePayment(r));
+  }
+  row.append(head,detail,buttons);holder.append(row)
+ }
+}
+function editInvoice(r){if(r.estado!=='borrador')return;resetInvoiceForm();const f=invoiceForm.elements;for(const k of ['id','tipo','serie','fecha','representada_id','destinatario_nombre','destinatario_nif','destinatario_direccion','concepto','iva_pct','irpf_pct','fecha_vencimiento','forma_pago']){const el=f.namedItem(k);if(el&&r[k]!==null&&r[k]!==undefined)el.value=r[k]};f.namedItem('base_euros').value=(r.base_centimos/100).toFixed(2);$('invoice-save').textContent='Actualizar borrador';$('inv-rep').required=f.namedItem('tipo').value==='Comisión';currentFormTotal();invoiceForm.scrollIntoView({behavior:'smooth',block:'start'})}
+invoiceForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(!client||!activeAccountId)return;
+ const button=$('invoice-save');buttonBusy(button,true);const originalAccount=activeAccountId;
+ try{
+  const values=Object.fromEntries(new FormData(invoiceForm).entries());const id=values.id||null;
+  const existing=id?invoicesCache.find(r=>r.id===id):null;
+  if(id&&(!existing||existing.estado!=='borrador'))throw Error('Solo se pueden editar borradores de esta cuenta');
+  if(values.tipo==='Comisión'&&!values.representada_id)throw Error('Selecciona una representada');
+  const b=centsOf(values.base_euros),v=pct(values.iva_pct),ir=pct(values.irpf_pct);
+  const payload={cuenta_id:originalAccount,tipo:values.tipo,serie:values.serie.trim(),fecha:values.fecha,representada_id:values.tipo==='Comisión'?values.representada_id:null,destinatario_nombre:values.destinatario_nombre.trim(),destinatario_nif:values.destinatario_nif.trim()||null,destinatario_direccion:values.destinatario_direccion.trim()||null,concepto:values.concepto.trim(),base_centimos:b,iva_pct:v,irpf_pct:ir,fecha_vencimiento:values.fecha_vencimiento||null,forma_pago:values.forma_pago.trim()||null};
+  if(!payload.serie||!payload.fecha||!payload.concepto||!payload.destinatario_nombre)throw Error('Completa los campos obligatorios');
+  const query=id?client.from('facturas').update(payload).eq('id',id).eq('cuenta_id',originalAccount):client.from('facturas').insert(payload);
+  const {error}=await query;if(error)throw error;
+  if(activeAccountId!==originalAccount)return;
+  resetInvoiceForm();await loadInvoices(originalAccount);status(id?'Borrador actualizado.':'Borrador guardado en Supabase.','good');
+ }catch(err){status('No se ha podido guardar el borrador: '+err.message,'error')}finally{buttonBusy(button,false)}
+});
+async function removeInvoice(r){if(r.estado!=='borrador'||!confirm('¿Eliminar este borrador de prueba?'))return;const {error}=await client.from('facturas').delete().eq('id',r.id).eq('cuenta_id',activeAccountId);if(error){status('No se pudo eliminar: '+error.message,'error');return}await loadInvoices(activeAccountId);status('Borrador eliminado.','good')}
+async function issueInvoice(r){
+ if(r.estado!=='borrador')return;
+ if(!fiscalCache?.nombre_fiscal||!fiscalCache?.nif){status('Completa antes el nombre fiscal y NIF de la cuenta.','error');return}
+ if(!r.destinatario_nombre||!r.destinatario_nif||!r.destinatario_direccion){status('Completa nombre, NIF y dirección del destinatario antes de emitir.','error');return}
+ if(!confirm('¿Emitir esta FACTURA DE PRUEBA? Recibirá número definitivo en la base de datos y no podrás modificarla ni eliminarla. Usa exclusivamente datos ficticios.'))return;
+ const id=activeAccountId;
+ try{const {data,error}=await client.rpc('emitir_factura',{p_factura_id:r.id});if(error)throw error;await loadInvoices(id);status('Emisión de prueba realizada: '+invoiceNo(data)+'. Verifica numeración y bloqueo.','good')}catch(err){status('La emisión ha fallado: '+err.message,'error')}
+}
+async function setInvoicePayment(r){
+ const next=prompt('Fecha de cobro real (AAAA-MM-DD). Vacío = pendiente:',r.fecha_cobro||new Date().toLocaleDateString('en-CA'));if(next===null)return;const value=next.trim();if(value&&!/^\d{4}-\d{2}-\d{2}$/.test(value)){status('Formato de fecha no válido.','error');return}
+ const id=activeAccountId;const {error}=await client.from('facturas').update({fecha_cobro:value||null}).eq('id',r.id).eq('cuenta_id',id);if(error)status('No se pudo actualizar el cobro: '+error.message,'error');else{await loadInvoices(id);status('Fecha de cobro actualizada.','good')}
+}
+async function printInvoiceDraft(r){
+ // Recuperar el emisor de la cuenta a la que pertenece la factura; nunca asumir datos antiguos.
+ const {data:fiscal,error:fiscalError}=await client.from('datos_fiscales').select('*').eq('cuenta_id',r.cuenta_id).maybeSingle();
+ if(fiscalError){status('No se pudieron consultar los datos del emisor: '+fiscalError.message,'error');return}
+ if(!fiscal?.nombre_fiscal||!fiscal?.nif){status('Faltan el nombre fiscal o el NIF del emisor. Completa y guarda los datos fiscales de esta cuenta.','error');return}
+ if(activeAccountId===r.cuenta_id)fiscalCache=fiscal;const clean=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=n=>euroFormat(Number(n)/100);const number=invoiceNo(r);const description=r.estado==='emitida'?'FACTURA DE PRUEBA':'BORRADOR · SIN VALIDEZ FISCAL';
+ const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${clean(number)}</title><style>@page{size:A4 portrait;margin:15mm}body{font:14px Arial,sans-serif;color:#193049;margin:0;padding:16px}h1{color:#12579a}h2{font-size:15px;background:#e3edf9;padding:8px}.parties{display:grid;grid-template-columns:1fr 1fr;gap:24px}.section{margin:30px 0}table{width:100%;border-collapse:collapse;margin-top:30px}th,td{text-align:left;border-bottom:1px solid #ccd4e0;padding:12px}td:last-child{text-align:right}.total{background:#e3edf9;padding:16px;text-align:right;font-size:20px;font-weight:bold}.warning{font-size:12px;color:#8b4a00;background:#fff3d8;padding:10px}.print{margin-bottom:20px;padding:10px;border:0;background:#1760b7;color:white;border-radius:6px}@media print{.print{display:none}body{padding:0}}</style></head><body><button class="print" onclick="print()">Imprimir / Guardar PDF</button><h1>${description}</h1><p><strong>Número:</strong> ${clean(number)} · <strong>Fecha:</strong> ${clean(r.fecha)}</p><div class="parties"><div><h2>EMISOR</h2><strong>${clean(fiscal.nombre_fiscal||'Sin configurar')}</strong><p>${clean(fiscal.nif)}</p><p>${clean(fiscal.direccion)}</p><p>${clean([fiscal.codigo_postal,fiscal.localidad,fiscal.provincia].filter(Boolean).join(' · '))}</p></div><div><h2>DESTINATARIO</h2><strong>${clean(r.destinatario_nombre)}</strong><p>${clean(r.destinatario_nif)}</p><p>${clean(r.destinatario_direccion)}</p></div></div><table><tr><th>Concepto</th><th>Importe</th></tr><tr><td>${clean(r.concepto)}</td><td>${money(r.base_centimos)}</td></tr><tr><td>Base imponible</td><td>${money(r.base_centimos)}</td></tr><tr><td>IVA (${clean(r.iva_pct)}%)</td><td>${money(r.iva_centimos)}</td></tr><tr><td>IRPF (${clean(r.irpf_pct)}%)</td><td>−${money(r.irpf_centimos)}</td></tr></table><p class="total">TOTAL ${money(r.total_centimos)}</p><p class="warning">SOLO PRUEBAS. Este documento no acredita cumplimiento de la normativa de facturación ni de VeriFactu. Los datos fiscales actuales pueden diferir de los del momento de emisión.</p></body></html>`;
+ const w=window.open('','_blank');if(!w){status('Permite ventanas emergentes para abrir el PDF.','error');return}w.document.open();w.document.write(html);w.document.close();
+}
+$('invoice-refresh').onclick=()=>{if(activeAccountId)loadInvoices(activeAccountId)};
+$('inv-rep').required=true;
+resetInvoiceForm();
+
+
+// Gastos: selección por cuenta, lectura privada de adjuntos y vista previa sin posición flotante.
+const expenseForm=$('expense-form');
+const allowedExpenseTypes=['application/pdf','image/jpeg','image/png','image/webp'];
+const fileExtension=type=>({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[type];
+function releaseExpensePreview(){if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null}}
+function clearExpensePreview(){releaseExpensePreview();const box=$('exp-preview');box.replaceChildren();const heading=document.createElement('div');heading.className='preview-label';heading.textContent='Vista previa del justificante';const hint=document.createElement('p');hint.textContent='Selecciona una fotografía o PDF para verlo aquí mientras introduces los datos.';box.append(heading,hint)}
+function showExpensePreview(url,type,name,temporary=false){releaseExpensePreview();if(temporary)previewObjectUrl=url;const box=$('exp-preview');box.replaceChildren();const heading=document.createElement('div');heading.className='preview-label';heading.textContent=name||'Justificante';box.append(heading);if(type==='application/pdf'){const frame=document.createElement('iframe');frame.title='Vista previa de '+(name||'PDF');frame.src=url;box.append(frame)}else{const image=document.createElement('img');image.alt='Vista previa de '+(name||'imagen');image.src=url;box.append(image)}}
+function expenseTotals(){const e=expenseForm.elements,raw=e.namedItem('base_euros').value,box=$('expense-calculation');if(raw===''){box.textContent='Introduce la base imponible para ver el total.';return}const base=Number(raw),iva=Number(e.namedItem('iva_pct').value),ded=Number(e.namedItem('iva_deducible_pct').value);if(!Number.isFinite(base)||base<0){box.textContent='Importe no válido';return}const baseC=Math.round(base*100),taxC=Math.round(baseC*iva/100);box.textContent='Base '+euroFormat(baseC/100)+' + IVA '+euroFormat(taxC/100)+' = TOTAL '+euroFormat((baseC+taxC)/100)+' · IVA deducible orientativo '+euroFormat(Math.round(taxC*ded/100)/100)}
+for(const field of ['base_euros','iva_pct','iva_deducible_pct'])expenseForm.elements.namedItem(field).addEventListener('input',expenseTotals);
+$('exp-provider').addEventListener('change',()=>{const selected=providersCache.find(p=>p.id===$('exp-provider').value);if(selected)expenseForm.elements.namedItem('proveedor_nombre').value=selected.nombre});
+$('exp-file').addEventListener('change',()=>{const file=$('exp-file').files[0];if(!file){if(currentSavedPath)loadSavedExpensePreview(currentSavedPath);else clearExpensePreview();return}if(!allowedExpenseTypes.includes(file.type)||file.size>10*1024*1024){$('exp-file-note').textContent='Tipo de archivo no válido o superior a 10 MB.';clearExpensePreview();return}showExpensePreview(URL.createObjectURL(file),file.type,file.name,true);$('exp-file-note').textContent='Archivo seleccionado: '+file.name});
+function resetExpenseForm(){expenseForm.reset();expenseForm.elements.namedItem('id').value='';expenseForm.elements.namedItem('fecha').value=new Date().toLocaleDateString('en-CA');$('exp-save').textContent='Guardar gasto';$('exp-file-note').textContent='Puedes dejarlo vacío. Máximo 10 MB.';currentSavedPath=null;clearExpensePreview();expenseTotals()}
+$('exp-cancel').onclick=resetExpenseForm;
+async function loadExpenseData(accountId){const [p,c,g]=await Promise.all([client.from('proveedores').select('id,nombre').eq('cuenta_id',accountId).order('nombre'),client.from('categorias').select('id,nombre').eq('cuenta_id',accountId).order('nombre'),client.from('gastos').select('*').eq('cuenta_id',accountId).order('fecha',{ascending:false}).order('creado_en',{ascending:false})]);if(activeAccountId!==accountId)return;for(const result of [p,c,g])if(result.error){status('Error al cargar gastos: '+result.error.message,'error');return}providersCache=p.data||[];categoriesCache=c.data||[];expensesCache=g.data||[];const prov=$('exp-provider'),cat=$('exp-category');prov.replaceChildren(new Option('Otro proveedor',''));for(const x of providersCache)prov.add(new Option(x.nombre,x.id));cat.replaceChildren(new Option('Sin categoría',''));for(const x of categoriesCache)cat.add(new Option(x.nombre,x.id));resetExpenseForm();renderExpenses()}
+async function loadSavedExpensePreview(path){if(!path){clearExpensePreview();return}const expected=path;const {data,error}=await client.storage.from('justificantes').createSignedUrl(path,120);if(currentSavedPath!==expected)return;if(error){status('No se pudo abrir la vista previa privada: '+error.message,'error');return}const row=expensesCache.find(e=>e.archivo_ruta===path);const fileName=row?.archivo_nombre||'Justificante';const type=/\.pdf$/i.test(path)?'application/pdf':'image/jpeg';showExpensePreview(data.signedUrl,type,fileName)}
+function editExpense(r){resetExpenseForm();const f=expenseForm.elements;for(const field of ['id','fecha','tipo_documento','proveedor_id','proveedor_nombre','numero_documento','concepto','categoria_id','iva_pct','iva_deducible_pct','irpf_deducible_pct']){const input=f.namedItem(field);if(input)input.value=r[field]??''}f.namedItem('base_euros').value=(r.base_centimos/100).toFixed(2);currentSavedPath=r.archivo_ruta||null;if(currentSavedPath){$('exp-file-note').textContent='Adjunto actual: '+(r.archivo_nombre||'Archivo')+'. Puedes sustituirlo seleccionando otro.';loadSavedExpensePreview(currentSavedPath)}$('exp-save').textContent='Actualizar gasto';expenseTotals();expenseForm.scrollIntoView({behavior:'smooth',block:'start'})}
+function renderExpenses(){const box=$('expense-list');box.replaceChildren();if(!expensesCache.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no hay gastos en esta cuenta.';box.append(p);return}for(const r of expensesCache){const div=document.createElement('div');div.className='expense-item';const title=document.createElement('strong');title.textContent=(r.fecha||'')+' · '+(r.proveedor_nombre||'Proveedor');const detail=document.createElement('p');detail.className='hint';detail.textContent=(r.concepto||'')+' · Base '+euroFormat(r.base_centimos/100)+' · IVA '+r.iva_pct+' %';const buttons=document.createElement('div');buttons.className='actions';const make=(label,callback,cls='secondary')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=callback;buttons.append(b)};make('Editar',()=>editExpense(r));if(r.archivo_ruta)make('Ver justificante',()=>{editExpense(r);$('exp-preview').scrollIntoView({behavior:'smooth',block:'nearest'})});make('Eliminar',()=>deleteExpense(r),'danger');div.append(title,detail,buttons);box.append(div)}}
+async function deleteExpense(r){const accountId=activeAccountId;if(!confirm('¿Eliminar este gasto de prueba y su justificante?'))return;const {error}=await client.from('gastos').delete().eq('cuenta_id',accountId).eq('id',r.id);if(error){status('No se pudo eliminar el gasto: '+error.message,'error');return}if(r.archivo_ruta){const {error:storageError}=await client.storage.from('justificantes').remove([r.archivo_ruta]);if(storageError)status('Gasto eliminado, pero el archivo requiere limpieza: '+storageError.message,'error')}if(activeAccountId===accountId){await loadExpenseData(accountId);status('Gasto eliminado de la cuenta de prueba.','good')}}
+expenseForm.addEventListener('submit',async e=>{e.preventDefault();if(!client||!activeAccountId)return;const button=$('exp-save'),accountId=activeAccountId;buttonBusy(button,true);let uploadedPath=null;try{const v=Object.fromEntries(new FormData(expenseForm).entries());const old=v.id?expensesCache.find(x=>x.id===v.id):null;if(v.id&&!old)throw Error('El gasto no pertenece a la cuenta actual.');const base=Number(v.base_euros),tax=Number(v.iva_pct),ded=Number(v.iva_deducible_pct),irpf=Number(v.irpf_deducible_pct);if(!Number.isFinite(base)||base<0||!Number.isSafeInteger(Math.round(base*100)))throw Error('Base no válida');if([tax,ded,irpf].some(n=>!Number.isFinite(n)||n<0||n>100))throw Error('Porcentaje no válido');const file=$('exp-file').files[0];if(file&&(!allowedExpenseTypes.includes(file.type)||file.size>10*1024*1024||!fileExtension(file.type)))throw Error('Adjunta solo PDF, JPG, PNG o WEBP de máximo 10 MB');const id=old?.id||crypto.randomUUID();let path=old?.archivo_ruta||null,name=old?.archivo_nombre||null;if(file){const {data:identity,error:identityErr}=await client.auth.getUser();if(identityErr||!identity.user)throw Error('La sesión ha caducado. Inicia sesión de nuevo.');const ext=fileExtension(file.type);uploadedPath=`${identity.user.id}/${accountId}/${id}/${crypto.randomUUID()}.${ext}`;const {error:uploadErr}=await client.storage.from('justificantes').upload(uploadedPath,file,{contentType:file.type,upsert:false});if(uploadErr)throw Error('No se pudo guardar el adjunto: '+uploadErr.message);path=uploadedPath;name=file.name}const payload={cuenta_id:accountId,fecha:v.fecha,tipo_documento:v.tipo_documento,proveedor_id:v.proveedor_id||null,proveedor_nombre:v.proveedor_nombre.trim(),numero_documento:v.numero_documento.trim()||null,concepto:v.concepto.trim(),categoria_id:v.categoria_id||null,base_centimos:Math.round(base*100),iva_pct:tax,iva_deducible_pct:ded,irpf_deducible_pct:irpf,archivo_ruta:path,archivo_nombre:name};if(!payload.proveedor_nombre||!payload.concepto)throw Error('Completa el proveedor y concepto');const q=old?client.from('gastos').update(payload).eq('id',id).eq('cuenta_id',accountId):client.from('gastos').insert({...payload,id});const {error:saveErr}=await q;if(saveErr)throw Error('No se pudo guardar el gasto: '+saveErr.message);uploadedPath=null;if(file&&old?.archivo_ruta&&old.archivo_ruta!==path){const {error:cleanupErr}=await client.storage.from('justificantes').remove([old.archivo_ruta]);if(cleanupErr)status('Gasto guardado, pero no se pudo eliminar el adjunto antiguo.','error')}if(activeAccountId===accountId){await loadExpenseData(accountId);status('Gasto y justificante guardados en Supabase.','good')}}catch(err){if(uploadedPath)await client.storage.from('justificantes').remove([uploadedPath]);status(err.message,'error')}finally{buttonBusy(button,false)}});
+$('expense-refresh').onclick=()=>{if(activeAccountId)loadExpenseData(activeAccountId)};
+resetExpenseForm();
+
 $('refresh').onclick=refreshAccounts;
 $('account-form').addEventListener('submit',async e=>{e.preventDefault();if(!client)return;const name=$('account-name').value.trim();if(!name)return;const button=$('account-form').querySelector('button');buttonBusy(button,true);try{const {error}=await client.from('cuentas').insert({nombre:name});if(error)throw error;$('account-name').value='';await refreshAccounts()}catch(e){status('Error al crear la cuenta: '+e.message,'error')}finally{buttonBusy(button,false)}});
-$('logout').onclick=async()=>{if(client)await client.auth.signOut();$('workspace').hidden=true;$('logout').hidden=true;$('password').value='';status('Sesión cerrada.','good')};
+$('logout').onclick=async()=>{if(client)await client.auth.signOut();$('workspace').hidden=true;$('management').hidden=true;activeAccountId=null;accountsCache=[];repsCache=[];invoicesCache=[];expensesCache=[];providersCache=[];categoriesCache=[];fiscalCache=null;releaseExpensePreview();$('logout').hidden=true;$('password').value='';status('Sesión cerrada.','good')};
 </script></body></html>
