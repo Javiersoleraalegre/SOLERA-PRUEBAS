@@ -81,6 +81,17 @@
  <div id="expense-list"><p class="muted">Selecciona una cuenta.</p></div>
  <button type="button" id="expense-refresh" class="secondary">Actualizar gastos</button>
 </div>
+<div class="panel-inner" id="tax-module">
+ <h3>Resumen trimestral · IVA e IRPF (pruebas)</h3>
+ <p class="hint">Resumen orientativo por fecha del documento y cuenta fiscal. Solo incluye facturas <b>emitidas</b>; excluye borradores. No sustituye los libros registro ni los modelos tributarios.</p>
+ <div class="fields">
+  <label>Año<select id="tax-year"></select></label>
+  <label>Trimestre<select id="tax-quarter"><option value="1">1.º trimestre (enero–marzo)</option><option value="2">2.º trimestre (abril–junio)</option><option value="3">3.º trimestre (julio–septiembre)</option><option value="4">4.º trimestre (octubre–diciembre)</option></select></label>
+ </div>
+ <div class="actions"><button type="button" id="tax-refresh">Calcular resumen</button></div>
+ <div id="tax-result" class="invoice-summary" aria-live="polite">Selecciona una cuenta y calcula el resumen.</div>
+ <p class="notice">Importante: el IVA estimado a ingresar (IVA repercutido menos IVA deducible) no equivale necesariamente al modelo 303. Las retenciones de IRPF mostradas son las de facturas emitidas, no el importe a pagar del modelo 130. No se aplican automáticamente regímenes especiales, regularizaciones ni reglas de deducibilidad fiscal.</p>
+</div>
 </section>
 <p id="status" class="status" role="status">Primero introduce la URL y la clave pública del proyecto.</p>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
@@ -111,10 +122,11 @@ async function refreshAccounts(){
  const select=$('active-account');select.replaceChildren();for(const c of accountsCache)select.add(new Option(c.nombre,c.id));
  if(!accountsCache.some(c=>c.id===activeAccountId)) activeAccountId=accountsCache[0]?.id||null;
  $('management').hidden=!activeAccountId;
+  taxEmpty();
  if(activeAccountId){select.value=activeAccountId;await loadAccountDetails(activeAccountId)}
  status('Consulta realizada correctamente: '+accountsCache.length+' cuenta(s).','good')
 }
-async function selectAccount(id){if(!accountsCache.some(c=>c.id===id))return;activeAccountId=id;$('active-account').value=id;await loadAccountDetails(id);document.querySelectorAll('.account').forEach((row,i)=>row.classList.toggle('selected',accountsCache[i]?.id===id))}
+async function selectAccount(id){if(!accountsCache.some(c=>c.id===id))return;activeAccountId=id;taxEmpty();$('active-account').value=id;await loadAccountDetails(id);document.querySelectorAll('.account').forEach((row,i)=>row.classList.toggle('selected',accountsCache[i]?.id===id))}
 $('active-account').onchange=e=>selectAccount(e.target.value);
 async function renameAccount(c){const nombre=prompt('Nuevo nombre de la cuenta:',c.nombre)?.trim();if(!nombre||nombre===c.nombre)return;const {error}=await client.from('cuentas').update({nombre}).eq('id',c.id);if(error)status('No se pudo renombrar la cuenta: '+error.message,'error');else await refreshAccounts()}
 async function deleteAccount(c){if(!confirm('¿Eliminar la cuenta «'+c.nombre+'»? Se eliminarán también sus datos fiscales, representadas y registros asociados. Esta acción no se puede deshacer.'))return;const confirmation=prompt('Para confirmar, escribe ELIMINAR:');if(confirmation!=='ELIMINAR')return;const {error}=await client.from('cuentas').delete().eq('id',c.id);if(error)status('No se pudo eliminar la cuenta: '+error.message,'error');else{if(activeAccountId===c.id)activeAccountId=null;await refreshAccounts()}}
@@ -261,6 +273,67 @@ async function deleteExpense(r){const accountId=activeAccountId;if(!confirm('¿E
 expenseForm.addEventListener('submit',async e=>{e.preventDefault();if(!client||!activeAccountId)return;const button=$('exp-save'),accountId=activeAccountId;buttonBusy(button,true);let uploadedPath=null;try{const v=Object.fromEntries(new FormData(expenseForm).entries());const old=v.id?expensesCache.find(x=>x.id===v.id):null;if(v.id&&!old)throw Error('El gasto no pertenece a la cuenta actual.');const base=Number(v.base_euros),tax=Number(v.iva_pct),ded=Number(v.iva_deducible_pct),irpf=Number(v.irpf_deducible_pct);if(!Number.isFinite(base)||base<0||!Number.isSafeInteger(Math.round(base*100)))throw Error('Base no válida');if([tax,ded,irpf].some(n=>!Number.isFinite(n)||n<0||n>100))throw Error('Porcentaje no válido');const file=$('exp-file').files[0];if(file&&(!allowedExpenseTypes.includes(file.type)||file.size>10*1024*1024||!fileExtension(file.type)))throw Error('Adjunta solo PDF, JPG, PNG o WEBP de máximo 10 MB');const id=old?.id||crypto.randomUUID();let path=old?.archivo_ruta||null,name=old?.archivo_nombre||null;if(file){const {data:identity,error:identityErr}=await client.auth.getUser();if(identityErr||!identity.user)throw Error('La sesión ha caducado. Inicia sesión de nuevo.');const ext=fileExtension(file.type);uploadedPath=`${identity.user.id}/${accountId}/${id}/${crypto.randomUUID()}.${ext}`;const {error:uploadErr}=await client.storage.from('justificantes').upload(uploadedPath,file,{contentType:file.type,upsert:false});if(uploadErr)throw Error('No se pudo guardar el adjunto: '+uploadErr.message);path=uploadedPath;name=file.name}const payload={cuenta_id:accountId,fecha:v.fecha,tipo_documento:v.tipo_documento,proveedor_id:v.proveedor_id||null,proveedor_nombre:v.proveedor_nombre.trim(),numero_documento:v.numero_documento.trim()||null,concepto:v.concepto.trim(),categoria_id:v.categoria_id||null,base_centimos:Math.round(base*100),iva_pct:tax,iva_deducible_pct:ded,irpf_deducible_pct:irpf,archivo_ruta:path,archivo_nombre:name};if(!payload.proveedor_nombre||!payload.concepto)throw Error('Completa el proveedor y concepto');const q=old?client.from('gastos').update(payload).eq('id',id).eq('cuenta_id',accountId):client.from('gastos').insert({...payload,id});const {error:saveErr}=await q;if(saveErr)throw Error('No se pudo guardar el gasto: '+saveErr.message);uploadedPath=null;if(file&&old?.archivo_ruta&&old.archivo_ruta!==path){const {error:cleanupErr}=await client.storage.from('justificantes').remove([old.archivo_ruta]);if(cleanupErr)status('Gasto guardado, pero no se pudo eliminar el adjunto antiguo.','error')}if(activeAccountId===accountId){await loadExpenseData(accountId);status('Gasto y justificante guardados en Supabase.','good')}}catch(err){if(uploadedPath)await client.storage.from('justificantes').remove([uploadedPath]);status(err.message,'error')}finally{buttonBusy(button,false)}});
 $('expense-refresh').onclick=()=>{if(activeAccountId)loadExpenseData(activeAccountId)};
 resetExpenseForm();
+
+
+// Resumen fiscal orientativo. Consultas paginadas filtradas por cuenta y trimestre.
+const taxYear=$('tax-year'),taxQuarter=$('tax-quarter'),taxResult=$('tax-result');
+const localNow=new Date(),currentYear=localNow.getFullYear();
+for(let y=currentYear+1;y>=2023;y--)taxYear.add(new Option(String(y),String(y)));
+taxYear.value=String(currentYear);taxQuarter.value=String(Math.floor(localNow.getMonth()/3)+1);
+function taxEmpty(){taxResult.textContent='Pulsa «Calcular resumen» para consultar la cuenta seleccionada.'}
+function fiscalCents(base,p){return Math.round(Number(base||0)*Number(p||0)/100)}
+async function taxFetchAll(table,columns,id,from,to,issued){
+ const rows=[];for(let start=0;start<100000;start+=500){
+  let q=client.from(table).select(columns).eq('cuenta_id',id).gte('fecha',from).lt('fecha',to).order('id',{ascending:true}).range(start,start+499);
+  if(issued)q=q.eq('estado','emitida');
+  const {data,error}=await q;if(error)throw error;
+  rows.push(...(data||[]));if(!data||data.length<500)return rows;
+ }
+ throw Error('Demasiados documentos para mostrar el resumen con seguridad.');
+}
+async function calculateTaxSummary(){
+ if(!client||!activeAccountId){taxResult.textContent='Primero selecciona una cuenta.';return}
+ const account=activeAccountId,year=Number(taxYear.value),quarter=Number(taxQuarter.value),button=$('tax-refresh');
+ const month=(quarter-1)*3+1,from=`${year}-${String(month).padStart(2,'0')}-01`;
+ const next=quarter===4?`${year+1}-01-01`:`${year}-${String(month+3).padStart(2,'0')}-01`;
+ buttonBusy(button,true);taxResult.textContent='Calculando importes de esta cuenta…';
+ try{
+  const [issued,expenses]=await Promise.all([
+   taxFetchAll('facturas','id,fecha,estado,base_centimos,iva_centimos,irpf_centimos,iva_pct,irpf_pct',account,from,next,true),
+   taxFetchAll('gastos','id,fecha,base_centimos,iva_pct,iva_deducible_pct,irpf_deducible_pct',account,from,next,false)
+  ]);
+  if(activeAccountId!==account)return;
+  const sum=(arr,fn)=>arr.reduce((n,r)=>n+fn(r),0);
+  const issuedBase=sum(issued,r=>Number(r.base_centimos||0));
+  const issuedVat=sum(issued,r=>Number(r.iva_centimos??fiscalCents(r.base_centimos,r.iva_pct)));
+  const issuedIrpf=sum(issued,r=>Number(r.irpf_centimos??fiscalCents(r.base_centimos,r.irpf_pct)));
+  const expenseBase=sum(expenses,r=>Number(r.base_centimos||0));
+  const expenseVat=sum(expenses,r=>fiscalCents(r.base_centimos,r.iva_pct));
+  const deductibleVat=sum(expenses,r=>fiscalCents(fiscalCents(r.base_centimos,r.iva_pct),r.iva_deducible_pct));
+  const deductibleIrpfBase=sum(expenses,r=>fiscalCents(r.base_centimos,r.irpf_deducible_pct));
+  const wrap=document.createElement('div');
+  const heading=document.createElement('strong');heading.textContent=`${year} · ${quarter}.º trimestre · ${accountsCache.find(a=>a.id===account)?.nombre||'Cuenta'}`;wrap.append(heading);
+  const lines=[
+   ['Facturas emitidas',String(issued.length)],
+   ['Base de facturas emitidas',euroFormat(issuedBase/100)],
+   ['IVA repercutido',euroFormat(issuedVat/100)],
+   ['IRPF retenido en facturas',euroFormat(issuedIrpf/100)],
+   ['Gastos registrados',String(expenses.length)],
+   ['Base de gastos registrados',euroFormat(expenseBase/100)],
+   ['IVA soportado total',euroFormat(expenseVat/100)],
+   ['IVA deducible indicado',euroFormat(deductibleVat/100)],
+   ['Base de gastos deducible indicada (IRPF)',euroFormat(deductibleIrpfBase/100)],
+   ['Diferencia orientativa de IVA',euroFormat((issuedVat-deductibleVat)/100)]
+  ];
+  const table=document.createElement('table');table.style.width='100%';table.style.marginTop='12px';table.style.borderCollapse='collapse';
+  for(const [label,value] of lines){const tr=document.createElement('tr'),td1=document.createElement('td'),td2=document.createElement('td');td1.textContent=label;td2.textContent=value;td2.style.textAlign='right';td2.style.fontWeight='600';td1.style.padding='7px 5px';td2.style.padding='7px 5px';td1.style.borderBottom=td2.style.borderBottom='1px solid #dce4ee';tr.append(td1,td2);table.append(tr)}
+  wrap.append(table);const note=document.createElement('p');note.className='hint';note.textContent=`Documentos fechados desde ${from} hasta el día anterior a ${next}. Se usan los porcentajes registrados, no se verifica su deducibilidad legal. Las facturas emitidas se cuentan por su fecha, independientemente del cobro.`;wrap.append(note);
+  taxResult.replaceChildren(wrap);
+ }catch(err){if(activeAccountId===account)taxResult.textContent='No se pudo calcular el resumen: '+err.message}
+ finally{buttonBusy(button,false)}
+}
+$('tax-refresh').onclick=calculateTaxSummary;
+taxYear.onchange=taxEmpty;taxQuarter.onchange=taxEmpty;
 
 $('refresh').onclick=refreshAccounts;
 $('account-form').addEventListener('submit',async e=>{e.preventDefault();if(!client)return;const name=$('account-name').value.trim();if(!name)return;const button=$('account-form').querySelector('button');buttonBusy(button,true);try{const {error}=await client.from('cuentas').insert({nombre:name});if(error)throw error;$('account-name').value='';await refreshAccounts()}catch(e){status('Error al crear la cuenta: '+e.message,'error')}finally{buttonBusy(button,false)}});
